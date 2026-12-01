@@ -12,6 +12,6 @@ export interface ContextMenuInfo {
 }
 
 export interface ContextMenusPort {
-  create(props: ContextMenuCreateProps): void;
-  onClicked(handler: (info: ContextMenuInfo, tabId?: number) => void): void;
+  create: (props: ContextMenuCreateProps) => void;
+  onClicked: (handler: (info: ContextMenuInfo, tabId?: number) => void) => void;
 }

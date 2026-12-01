@@ -15,7 +15,7 @@ describe("browserDomAdapter", () => {
       const el = document.createElement("div");
       el.classList.add("target");
       document.body.append(el);
-      expect(browserDomAdapter.querySelector<HTMLDivElement>(".target")).toBe(el);
+      expect(browserDomAdapter.querySelector(".target")).toBe(el);
     });
   });
 

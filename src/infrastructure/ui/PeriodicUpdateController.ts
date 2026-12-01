@@ -8,7 +8,7 @@ import { updateDiffCell, updateEstimatedWorkCell } from "./DiffColumnRenderer";
 const UPDATE_INTERVAL_MS = 60_000;
 
 export interface PeriodicUpdateController {
-  start(row: Element, diffCell: HTMLTableCellElement, cumulativeDiffBase: number): void;
+  start: (row: Element, diffCell: HTMLTableCellElement, cumulativeDiffBase: number) => void;
 }
 
 export function createPeriodicUpdateController(timer: TimerPort): PeriodicUpdateController {

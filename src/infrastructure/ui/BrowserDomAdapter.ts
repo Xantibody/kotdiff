@@ -4,12 +4,12 @@ import type { DomReadyPort, WaitForElementOptions } from "./ports/DomReadyPort";
 const DEFAULT_WAIT_TIMEOUT_MS = 30_000;
 
 export const browserDomAdapter: DomReadyPort = {
-  querySelector<T extends Element>(selector: string): T | null {
-    return document.querySelector<T>(selector);
+  querySelector(selector: string): Element | null {
+    return document.querySelector(selector);
   },
 
-  querySelectorAll<T extends Element>(selector: string): T[] {
-    return [...document.querySelectorAll<T>(selector)];
+  querySelectorAll(selector: string): Element[] {
+    return [...document.querySelectorAll(selector)];
   },
 
   createElement<const K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K] {

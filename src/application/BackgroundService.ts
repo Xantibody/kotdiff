@@ -12,8 +12,8 @@ import { KOT_URL, KOT_URL_PATTERN } from "../infrastructure/chrome/constants";
 const OPEN_KOT_MENU_ID = "open-kot";
 
 export interface BackgroundServiceInstance {
-  init(): void;
-  onInstalled(): void;
+  init: () => void;
+  onInstalled: () => void;
 }
 
 export function createBackgroundService(

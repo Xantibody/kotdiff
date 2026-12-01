@@ -45,7 +45,7 @@ import { scrapeStatutoryOvertime } from "../infrastructure/kot/StatutoryOvertime
 import { toStorageData } from "./DashboardMapper";
 
 export interface ContentScriptServiceInstance {
-  run(): void;
+  run: () => void;
 }
 
 const TABLE_SELECTOR = ".htBlock-adjastableTableF_inner > table";
@@ -124,8 +124,8 @@ export function createContentScriptService(
   }
 
   function inject(): void {
-    const table = dom.querySelector<HTMLTableElement>(TABLE_SELECTOR);
-    if (!table) {
+    const table = dom.querySelector(TABLE_SELECTOR);
+    if (!(table instanceof HTMLTableElement)) {
       console.debug("[kotdiff] table not found");
       return;
     }

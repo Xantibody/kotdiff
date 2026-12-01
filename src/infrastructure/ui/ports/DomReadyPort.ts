@@ -4,13 +4,13 @@ export interface WaitForElementOptions {
 }
 
 export interface DomReadyPort {
-  querySelector<T extends Element>(selector: string): T | null;
-  querySelectorAll<T extends Element>(selector: string): T[];
-  createElement<const K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K];
-  waitForElement(
+  querySelector: (selector: string) => Element | null;
+  querySelectorAll: (selector: string) => Element[];
+  createElement: <const K extends keyof HTMLElementTagNameMap>(tag: K) => HTMLElementTagNameMap[K];
+  waitForElement: (
     selector: string,
     onFound: (el: Element) => void,
     options?: WaitForElementOptions,
-  ): void;
-  reload(): void;
+  ) => void;
+  reload: () => void;
 }

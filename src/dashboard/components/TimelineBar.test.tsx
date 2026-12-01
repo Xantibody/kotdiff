@@ -2,6 +2,7 @@ import { describe, test, expect } from "vite-plus/test";
 import { render } from "@testing-library/react";
 import { TimelineBar } from "./TimelineBar";
 import type { TimelineSegment } from "../lib/timeline";
+import { defined } from "../../test-utils";
 
 describe("TimelineBar", () => {
   test("renders an empty div when segments is empty", () => {
@@ -25,7 +26,7 @@ describe("TimelineBar", () => {
       },
     ];
     const { container } = render(<TimelineBar segments={segments} />);
-    const workDiv = container.querySelector(".bg-blue-400") as HTMLElement;
+    const workDiv = defined(container.querySelector<HTMLElement>(".bg-blue-400"));
     expect(workDiv).toBeInTheDocument();
     expect(workDiv.style.width).toBe("0%");
   });
@@ -125,7 +126,7 @@ describe("TimelineBar", () => {
       },
     ];
     const { container } = render(<TimelineBar segments={segments} />);
-    const workDiv = container.querySelector(".bg-blue-400") as HTMLElement;
+    const workDiv = defined(container.querySelector<HTMLElement>(".bg-blue-400"));
     expect(workDiv.style.left).toBe("16.666666666666664%");
     expect(workDiv.style.width).toBe("37.5%");
   });
