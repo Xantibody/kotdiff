@@ -29,7 +29,9 @@ export function SummaryCards({ summary }: SummaryCardsProps): ReactElement {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">時間貯金</CardTitle>
-          <Clock className="h-4 w-4 text-gray-500" />
+          <span className="text-gray-500">
+            <Clock size={16} />
+          </span>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between">
@@ -51,7 +53,9 @@ export function SummaryCards({ summary }: SummaryCardsProps): ReactElement {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">残り日数</CardTitle>
-          <CalendarDays className="h-4 w-4 text-gray-500" />
+          <span className="text-gray-500">
+            <CalendarDays size={16} />
+          </span>
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{summary.remainingDays}日</div>
@@ -69,7 +73,9 @@ export function SummaryCards({ summary }: SummaryCardsProps): ReactElement {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">1日あたり平均</CardTitle>
-          <TrendingUp className="h-4 w-4 text-gray-500" />
+          <span className="text-gray-500">
+            <TrendingUp size={16} />
+          </span>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-2">
@@ -91,7 +97,9 @@ export function SummaryCards({ summary }: SummaryCardsProps): ReactElement {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">残業</CardTitle>
-          <AlertTriangle className="h-4 w-4 text-gray-500" />
+          <span className="text-gray-500">
+            <AlertTriangle size={16} />
+          </span>
         </CardHeader>
         <CardContent>
           <div className="flex items-end gap-4">
