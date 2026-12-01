@@ -162,6 +162,9 @@ export default defineConfig({
       "eslint/one-var": ["error", "never"],
       // describe の中でも test で書く
       "vitest/consistent-test-it": ["error", { fn: "test", withinDescribe: "test" }],
+      // prefer-importing-vitest-globals と正反対の規則で、両方は守れない。テストは vite-plus/test から
+      // 明示 import する側を取る (globals: true は Testing Library の後片付けのためだけに使う)
+      "vitest/no-importing-vitest-globals": "off",
 
       // oxlint 1.47 → 1.94 (Vite+ 移行) で新たに違反が出た規則。既存コードで約 3,000 件あり、
       // 一括で直すと差分が読めないため、採否を規則ごとに別の変更で決めるまで更新前の強さに留める
@@ -170,7 +173,6 @@ export default defineConfig({
       "typescript/prefer-readonly-parameter-types": "off",
       "vitest/max-expects": "off",
       "vitest/no-hooks": "off",
-      "vitest/no-importing-vitest-globals": "off",
       "vitest/prefer-expect-assertions": "off",
       "vitest/prefer-lowercase-title": "off",
       "vitest/require-hook": "off",
@@ -215,23 +217,6 @@ export default defineConfig({
           "typescript/consistent-type-definitions": "off",
           "typescript/consistent-indexed-object-style": "off",
           "import/no-unassigned-import": "off",
-        },
-      },
-      {
-        // jest-dom のマッチャーを vite-plus/test へ足す型拡張。マージのために本体の無い
-        // interface と、元の宣言と同じ型引数 (未使用の T を含む) が必要
-        files: ["src/test-matchers.d.ts"],
-        rules: {
-          "typescript/no-empty-interface": "off",
-          "typescript/no-empty-object-type": "off",
-          "eslint/no-unused-vars": "off",
-        },
-      },
-      {
-        // expect.extend にはマッチャー一式を渡すため名前空間 import が必要
-        files: ["src/test-setup.ts"],
-        rules: {
-          "import/no-namespace": "off",
         },
       },
       {
