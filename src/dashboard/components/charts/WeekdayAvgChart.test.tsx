@@ -49,7 +49,7 @@ describe("WeekdayAvgChart", () => {
     ];
     const { container } = render(<WeekdayAvgChart rows={rows} />);
     const bars = container.querySelectorAll("rect.chart-bar");
-    expect(bars.length).toBe(2);
+    expect(bars).toHaveLength(2);
   });
 
   test("shows the grand average reference label", () => {

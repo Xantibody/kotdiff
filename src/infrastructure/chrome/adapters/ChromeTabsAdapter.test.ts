@@ -38,19 +38,19 @@ describe("ChromeTabsAdapter", () => {
     mockQuery.mockResolvedValue([{ id: 10 }, { id: 20 }]);
     const result = await chromeTabsAdapter.queryByUrl("https://example.com/*");
     expect(mockQuery).toHaveBeenCalledWith({ url: "https://example.com/*" });
-    expect(result).toEqual([10, 20]);
+    expect(result).toStrictEqual([10, 20]);
   });
 
   test("queryByUrl returns empty array when no tabs match", async () => {
     mockQuery.mockResolvedValue([]);
     const result = await chromeTabsAdapter.queryByUrl("https://example.com/*");
-    expect(result).toEqual([]);
+    expect(result).toStrictEqual([]);
   });
 
   test("queryByUrl filters out tabs with undefined id", async () => {
     mockQuery.mockResolvedValue([{ id: 5 }, { id: undefined }, { id: 15 }]);
     const result = await chromeTabsAdapter.queryByUrl("https://example.com/*");
-    expect(result).toEqual([5, 15]);
+    expect(result).toStrictEqual([5, 15]);
   });
 
   test("activateTab calls chrome.tabs.update with active: true", async () => {

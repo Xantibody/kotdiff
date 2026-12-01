@@ -3,25 +3,25 @@ import { extractTimeStrings, parseAllTimeRecords } from "./WorkTimeParser";
 
 describe("extractTimeStrings", () => {
   test("空文字 → []", () => {
-    expect(extractTimeStrings("")).toEqual([]);
+    expect(extractTimeStrings("")).toStrictEqual([]);
   });
 
   test("単一時刻", () => {
-    expect(extractTimeStrings("12:00")).toEqual(["12:00"]);
+    expect(extractTimeStrings("12:00")).toStrictEqual(["12:00"]);
   });
 
   test("複数時刻（テキスト混在）", () => {
-    expect(extractTimeStrings("A 18:45\nA 20:03")).toEqual(["18:45", "20:03"]);
+    expect(extractTimeStrings("A 18:45\nA 20:03")).toStrictEqual(["18:45", "20:03"]);
   });
 });
 
 describe("parseAllTimeRecords", () => {
   test("空文字 → []", () => {
-    expect(parseAllTimeRecords("")).toEqual([]);
+    expect(parseAllTimeRecords("")).toStrictEqual([]);
   });
 
   test("単一時刻", () => {
-    expect(parseAllTimeRecords("11:30")).toEqual([11.5]);
+    expect(parseAllTimeRecords("11:30")).toStrictEqual([11.5]);
   });
 
   test("複数時刻（改行・テキスト混在）", () => {
@@ -33,6 +33,6 @@ describe("parseAllTimeRecords", () => {
   });
 
   test("時刻なしテキスト → []", () => {
-    expect(parseAllTimeRecords("hello world")).toEqual([]);
+    expect(parseAllTimeRecords("hello world")).toStrictEqual([]);
   });
 });

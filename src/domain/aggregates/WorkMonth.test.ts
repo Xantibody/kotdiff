@@ -170,7 +170,7 @@ describe("buildDashboardSummary", () => {
     expect(summary.remainingDays).toBe(0);
     expect(summary.totalActual).toBe(0);
     expect(summary.cumulativeDiff).toBe(0);
-    expect(summary.dailyRows).toEqual([]);
+    expect(summary.dailyRows).toStrictEqual([]);
   });
 
   test("basic summary computation with worked days", () => {
@@ -298,7 +298,7 @@ describe("buildDashboardSummary", () => {
       { label: "代休", used: 1, remaining: 0 },
     ];
     const summary = buildDashboardSummary(makeData([], leaves));
-    expect(summary.leaveBalances).toEqual(leaves);
+    expect(summary.leaveBalances).toStrictEqual(leaves);
   });
 
   test("per-row diff uses DEFAULT_EXPECTED_HOURS: two Mondays with different actuals", () => {

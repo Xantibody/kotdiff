@@ -34,22 +34,22 @@ describe("cn", () => {
 
 describe("formatBreakPairs", () => {
   test("空配列 → []", () => {
-    expect(formatBreakPairs([], [])).toEqual([]);
+    expect(formatBreakPairs([], [])).toStrictEqual([]);
   });
 
   test("1ペア", () => {
-    expect(formatBreakPairs(["12:00"], ["13:00"])).toEqual(["12:00 ~ 13:00"]);
+    expect(formatBreakPairs(["12:00"], ["13:00"])).toStrictEqual(["12:00 ~ 13:00"]);
   });
 
   test("複数ペア", () => {
-    expect(formatBreakPairs(["12:00", "15:00"], ["13:00", "15:15"])).toEqual([
+    expect(formatBreakPairs(["12:00", "15:00"], ["13:00", "15:15"])).toStrictEqual([
       "12:00 ~ 13:00",
       "15:00 ~ 15:15",
     ]);
   });
 
   test("休憩中（終了なし）", () => {
-    expect(formatBreakPairs(["12:00"], [])).toEqual(["12:00 ~ "]);
+    expect(formatBreakPairs(["12:00"], [])).toStrictEqual(["12:00 ~ "]);
   });
 });
 

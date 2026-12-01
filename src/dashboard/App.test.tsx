@@ -31,20 +31,20 @@ const storageSet = vi.fn();
 const onChangedAddListener = vi.fn();
 const onChangedRemoveListener = vi.fn();
 
-beforeEach(() => {
-  storageGet.mockReset().mockResolvedValue({});
-  storageSet.mockReset().mockResolvedValue(undefined);
-  onChangedAddListener.mockReset();
-  onChangedRemoveListener.mockReset();
-  vi.stubGlobal("chrome", {
-    storage: {
-      local: { get: storageGet, set: storageSet },
-      onChanged: { addListener: onChangedAddListener, removeListener: onChangedRemoveListener },
-    },
-  });
-});
-
 describe("App", () => {
+  beforeEach(() => {
+    storageGet.mockReset().mockResolvedValue({});
+    storageSet.mockReset().mockResolvedValue(undefined);
+    onChangedAddListener.mockReset();
+    onChangedRemoveListener.mockReset();
+    vi.stubGlobal("chrome", {
+      storage: {
+        local: { get: storageGet, set: storageSet },
+        onChanged: { addListener: onChangedAddListener, removeListener: onChangedRemoveListener },
+      },
+    });
+  });
+
   test("renders loading/no-data state when chrome storage returns nothing", async () => {
     storageGet.mockResolvedValue({});
 

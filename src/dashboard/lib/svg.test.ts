@@ -65,11 +65,10 @@ describe("generateTicks", () => {
 
   test("ticks are evenly spaced", () => {
     const ticks = generateTicks(0, 10, 5);
-    if (ticks.length >= 3) {
-      const step = defined(ticks[1]) - defined(ticks[0]);
-      for (let i = 2; i < ticks.length; i++) {
-        expect(defined(ticks[i]) - defined(ticks[i - 1])).toBeCloseTo(step);
-      }
+    expect(ticks.length).toBeGreaterThanOrEqual(3);
+    const step = defined(ticks[1]) - defined(ticks[0]);
+    for (let i = 2; i < ticks.length; i++) {
+      expect(defined(ticks[i]) - defined(ticks[i - 1])).toBeCloseTo(step);
     }
   });
 

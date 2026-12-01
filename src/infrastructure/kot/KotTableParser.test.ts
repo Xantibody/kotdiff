@@ -139,8 +139,8 @@ describe("rawRowToDashboardRow", () => {
     expect(row.breakTime).toBe(1);
     expect(row.startTime).toBe("9:00");
     expect(row.endTime).toBe("18:00");
-    expect(row.breakStarts).toEqual(["12:00"]);
-    expect(row.breakEnds).toEqual(["13:00"]);
+    expect(row.breakStarts).toStrictEqual(["12:00"]);
+    expect(row.breakEnds).toStrictEqual(["13:00"]);
   });
 
   test("weekend day with empty schedule is not working", () => {

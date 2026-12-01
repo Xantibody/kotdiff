@@ -50,7 +50,7 @@ describe("PeriodicUpdateController", () => {
     const stopObserverSpy = vi.fn();
     let capturedRemoval: (() => void) | undefined;
 
-    vi.spyOn(mockPort, "setInterval").mockImplementation(() => stopTimerSpy);
+    vi.spyOn(mockPort, "setInterval").mockReturnValue(stopTimerSpy);
     vi.spyOn(mockPort, "observeRemoval").mockImplementation((_el, onRemoved) => {
       capturedRemoval = onRemoved;
       return stopObserverSpy;

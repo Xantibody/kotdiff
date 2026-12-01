@@ -61,7 +61,7 @@ describe("browserDomAdapter", () => {
       // MutationObserver callbacks are microtasks — flush the queue
       await Promise.resolve();
 
-      expect(onFound).toHaveBeenCalled();
+      expect(onFound).toHaveBeenCalledWith(el);
     });
 
     test("does not call onFound when element never appears", () => {

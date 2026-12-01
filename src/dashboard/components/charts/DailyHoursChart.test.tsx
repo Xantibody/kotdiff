@@ -31,7 +31,7 @@ describe("DailyHoursChart", () => {
     const { container } = render(<DailyHoursChart rows={rows} />);
     // Each bar is a rect; there should be at least 2 chart bars (one per weekday)
     const rects = container.querySelectorAll("rect.chart-bar");
-    expect(rects.length).toBe(2);
+    expect(rects).toHaveLength(2);
   });
 
   test("renders the 8h reference label", () => {

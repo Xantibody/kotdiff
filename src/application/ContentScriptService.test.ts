@@ -449,9 +449,9 @@ describe("ContentScriptService", () => {
       });
 
       // 新テーブルの各行に差分セルがちょうど1つ注入される
-      expect(newTable.querySelectorAll("tbody tr td.kotdiff-injected").length).toBe(1);
+      expect(newTable.querySelectorAll("tbody tr td.kotdiff-injected")).toHaveLength(1);
       // 再注入前に残骸バナーが除去され、バナーは1つだけ残る
-      expect(document.querySelectorAll("div.kotdiff-injected").length).toBe(1);
+      expect(document.querySelectorAll("div.kotdiff-injected")).toHaveLength(1);
 
       wrapper.remove();
     });
@@ -481,7 +481,7 @@ describe("ContentScriptService", () => {
 
       // 2回目の注入は起きない
       expect(storage.setDashboardData).toHaveBeenCalledTimes(1);
-      expect(table.querySelectorAll("thead tr th.kotdiff-injected").length).toBe(1);
+      expect(table.querySelectorAll("thead tr th.kotdiff-injected")).toHaveLength(1);
 
       wrapper.remove();
     });

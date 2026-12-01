@@ -36,8 +36,8 @@ describe("rawRowToWorkDay", () => {
     expect(day.breakTime).toBe(1);
     expect(day.startTime).toBe(9);
     expect(day.endTime).toBe(18);
-    expect(day.breakStarts).toEqual([12]);
-    expect(day.breakEnds).toEqual([13]);
+    expect(day.breakStarts).toStrictEqual([12]);
+    expect(day.breakEnds).toStrictEqual([13]);
     expect(day.schedule).toBeNull();
     expect(day.nightOvertime).toBe(0);
   });
@@ -229,8 +229,8 @@ describe("workDayToDashboardRow", () => {
     const row = workDayToDashboardRow(day);
     expect(row.startTime).toBe("9:00");
     expect(row.endTime).toBe("18:00");
-    expect(row.breakStarts).toEqual(["12:00"]);
-    expect(row.breakEnds).toEqual(["13:00"]);
+    expect(row.breakStarts).toStrictEqual(["12:00"]);
+    expect(row.breakEnds).toStrictEqual(["13:00"]);
   });
 
   test("converts 9.5 → '9:30' and 18.5 → '18:30'", () => {
@@ -266,8 +266,8 @@ describe("workDayToDashboardRow", () => {
     expect(row.breakTime).toBe(1);
     expect(row.startTime).toBe("9:00");
     expect(row.endTime).toBe("18:00");
-    expect(row.breakStarts).toEqual(["12:00"]);
-    expect(row.breakEnds).toEqual(["13:00"]);
+    expect(row.breakStarts).toStrictEqual(["12:00"]);
+    expect(row.breakEnds).toStrictEqual(["13:00"]);
     expect(row.schedule).toBeNull();
     expect(row.nightOvertime).toBe(0);
   });

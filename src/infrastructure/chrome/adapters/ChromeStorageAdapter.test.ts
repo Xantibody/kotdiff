@@ -21,13 +21,13 @@ describe("ChromeStorageAdapter", () => {
   test("getDashboardData returns stored data", async () => {
     const data = { rows: [], leaveBalances: [], generatedAt: "2024-01-01T00:00:00.000Z" };
     mockGet.mockResolvedValue({ kotdiff_dashboard_data: data });
-    expect(await chromeStorageAdapter.getDashboardData()).toEqual(data);
+    await expect(chromeStorageAdapter.getDashboardData()).resolves.toStrictEqual(data);
     expect(mockGet).toHaveBeenCalledWith("kotdiff_dashboard_data");
   });
 
   test("getDashboardData returns null when not set", async () => {
     mockGet.mockResolvedValue({});
-    expect(await chromeStorageAdapter.getDashboardData()).toBeNull();
+    await expect(chromeStorageAdapter.getDashboardData()).resolves.toBeNull();
   });
 
   test("setDashboardData calls chrome.storage.local.set", async () => {

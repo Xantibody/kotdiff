@@ -5,16 +5,16 @@ import { buildTimelineSegments } from "./timeline";
 
 describe("buildTimelineSegments", () => {
   test("startTime が null なら空配列", () => {
-    expect(buildTimelineSegments(null, "18:00", [], [])).toEqual([]);
+    expect(buildTimelineSegments(null, "18:00", [], [])).toStrictEqual([]);
   });
 
   test("endTime が null なら空配列", () => {
-    expect(buildTimelineSegments("9:00", null, [], [])).toEqual([]);
+    expect(buildTimelineSegments("9:00", null, [], [])).toStrictEqual([]);
   });
 
   test("9:00-18:00 休憩なし → work セグメント1つ", () => {
     const segments = buildTimelineSegments("9:00", "18:00", [], []);
-    expect(segments).toEqual([
+    expect(segments).toStrictEqual([
       {
         type: "work",
         startHour: 9,
@@ -29,7 +29,7 @@ describe("buildTimelineSegments", () => {
   test("9:00-18:00 休憩 12:00-13:00 → work, break, work の3セグメント", () => {
     const segments = buildTimelineSegments("9:00", "18:00", ["12:00"], ["13:00"]);
     expect(segments).toHaveLength(3);
-    expect(segments[0]).toEqual({
+    expect(segments[0]).toStrictEqual({
       type: "work",
       startHour: 9,
       endHour: 12,
@@ -37,7 +37,7 @@ describe("buildTimelineSegments", () => {
       endLabel: "12:00",
       durationLabel: "3時間0分",
     });
-    expect(segments[1]).toEqual({
+    expect(segments[1]).toStrictEqual({
       type: "break",
       startHour: 12,
       endHour: 13,
@@ -45,7 +45,7 @@ describe("buildTimelineSegments", () => {
       endLabel: "13:00",
       durationLabel: "1時間0分",
     });
-    expect(segments[2]).toEqual({
+    expect(segments[2]).toStrictEqual({
       type: "work",
       startHour: 13,
       endHour: 18,
@@ -68,7 +68,7 @@ describe("buildTimelineSegments", () => {
   test("22:00-翌01:00 日付またぎ → work セグメント1つ（endHour=25）", () => {
     const segments = buildTimelineSegments("22:00", "1:00", [], []);
     expect(segments).toHaveLength(1);
-    expect(segments[0]).toEqual({
+    expect(segments[0]).toStrictEqual({
       type: "work",
       startHour: 22,
       endHour: 25,
@@ -89,7 +89,7 @@ describe("buildTimelineSegments", () => {
   test("22:00-23:30 深夜のみ（日付またぎなし）→ work セグメント1つ", () => {
     const segments = buildTimelineSegments("22:00", "23:30", [], []);
     expect(segments).toHaveLength(1);
-    expect(segments[0]).toEqual({
+    expect(segments[0]).toStrictEqual({
       type: "work",
       startHour: 22,
       endHour: 23.5,

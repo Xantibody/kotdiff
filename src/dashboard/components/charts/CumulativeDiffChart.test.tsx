@@ -61,6 +61,6 @@ describe("CumulativeDiffChart", () => {
     ];
     const { container } = render(<CumulativeDiffChart rows={rows} />);
     const circles = container.querySelectorAll("circle");
-    expect(circles.length).toBe(3);
+    expect(circles).toHaveLength(3);
   });
 });

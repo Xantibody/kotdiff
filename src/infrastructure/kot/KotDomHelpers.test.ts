@@ -272,10 +272,8 @@ describe("detectCrossMidnightInProgressRow", () => {
 
   test("returns null when row has end punch (completed but errored)", () => {
     const row = makeUncompleteRow("07/02（木）");
-    const endCell = row.querySelector('td[data-ht-sort-index="END_TIMERECORD"]');
-    if (endCell) {
-      endCell.textContent = "A\n23:50\n";
-    }
+    const endCell = defined(row.querySelector('td[data-ht-sort-index="END_TIMERECORD"]'));
+    endCell.textContent = "A\n23:50\n";
     expect(detectCrossMidnightInProgressRow(row, jst0703_0008)).toBeNull();
   });
 
@@ -324,10 +322,8 @@ describe("detectSameDayInProgressRow", () => {
 
   test("returns null for completed row dated today", () => {
     const row = makeDatedInProgressRow("07/07（火）");
-    const endCell = row.querySelector('td[data-ht-sort-index="END_TIMERECORD"]');
-    if (endCell) {
-      endCell.textContent = "A\n18:00\n";
-    }
+    const endCell = defined(row.querySelector('td[data-ht-sort-index="END_TIMERECORD"]'));
+    endCell.textContent = "A\n18:00\n";
     expect(detectSameDayInProgressRow(row, jst0707_1400)).toBeNull();
   });
 });
@@ -376,8 +372,8 @@ describe("detectInProgressRow", () => {
     const result = detectInProgressRow(row);
     expect(result).not.toBeNull();
     expect(nonNull(result).startTime).toBe(9);
-    expect(nonNull(result).restStarts).toEqual([]);
-    expect(nonNull(result).restEnds).toEqual([]);
+    expect(nonNull(result).restStarts).toStrictEqual([]);
+    expect(nonNull(result).restEnds).toStrictEqual([]);
     expect(nonNull(result).isOnBreak).toBe(false);
   });
 

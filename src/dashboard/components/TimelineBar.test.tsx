@@ -11,7 +11,7 @@ describe("TimelineBar", () => {
     expect(div).toBeInTheDocument();
     expect(div?.classList.contains("h-5")).toBe(true);
     // No guide line divs rendered when no segments
-    expect(container.querySelectorAll(".bg-gray-300").length).toBe(0);
+    expect(container.querySelectorAll(".bg-gray-300")).toHaveLength(0);
   });
 
   test("startHour === endHour のセグメントは幅ゼロで描画される", () => {
@@ -45,7 +45,7 @@ describe("TimelineBar", () => {
     ];
     const { container } = render(<TimelineBar segments={segments} />);
     const guideLines = container.querySelectorAll(".bg-gray-300");
-    expect(guideLines.length).toBe(4);
+    expect(guideLines).toHaveLength(4);
   });
 
   test("renders work segment with blue background", () => {
@@ -108,8 +108,8 @@ describe("TimelineBar", () => {
       },
     ];
     const { container } = render(<TimelineBar segments={segments} />);
-    expect(container.querySelectorAll(".bg-blue-400").length).toBe(2);
-    expect(container.querySelectorAll(".bg-amber-200").length).toBe(1);
+    expect(container.querySelectorAll(".bg-blue-400")).toHaveLength(2);
+    expect(container.querySelectorAll(".bg-amber-200")).toHaveLength(1);
   });
 
   test("segment has correct left and width styles", () => {

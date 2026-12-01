@@ -47,7 +47,7 @@ describe("BrowserTimerAdapter", () => {
       await new Promise((resolve) => {
         setTimeout(resolve, 0);
       });
-      expect(onRemoved).toHaveBeenCalled();
+      expect(onRemoved).toHaveBeenCalledWith();
     });
 
     test("cleanup function disconnects observer", () => {

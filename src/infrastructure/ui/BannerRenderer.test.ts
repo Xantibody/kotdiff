@@ -59,7 +59,7 @@ describe("renderBannerLine", () => {
     const container = document.createElement("div");
     renderBannerLine([{ text: "line 1" }], container);
     renderBannerLine([{ text: "line 2" }], container);
-    expect(container.querySelectorAll("div").length).toBe(2);
+    expect(container.querySelectorAll("div")).toHaveLength(2);
   });
 });
 
@@ -85,6 +85,6 @@ describe("injectStyles", () => {
   test("second call does not duplicate the style element", () => {
     injectStyles();
     injectStyles();
-    expect(document.querySelectorAll(`#${KOTDIFF_STYLE_ID}`).length).toBe(1);
+    expect(document.querySelectorAll(`#${KOTDIFF_STYLE_ID}`)).toHaveLength(1);
   });
 });
