@@ -158,12 +158,15 @@ export default defineConfig({
       "typescript/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],
       // dashboard の CSS は副作用 import でバンドルに入れる
       "import/no-unassigned-import": ["error", { allow: ["**/*.css"] }],
+      // 宣言は 1 文 1 変数に揃える (既定の always は複数宣言を 1 文にまとめさせる)
+      "eslint/one-var": ["error", "never"],
+      // describe の中でも test で書く
+      "vitest/consistent-test-it": ["error", { fn: "test", withinDescribe: "test" }],
 
       // oxlint 1.47 → 1.94 (Vite+ 移行) で新たに違反が出た規則。既存コードで約 3,000 件あり、
       // 一括で直すと差分が読めないため、採否を規則ごとに別の変更で決めるまで更新前の強さに留める
       "eslint/no-shadow": "off",
       "eslint/no-use-before-define": "off",
-      "eslint/one-var": "off",
       "eslint/prefer-named-capture-group": "off",
       "eslint/require-unicode-regexp": "off",
       "import/newline-after-import": "off",
@@ -183,7 +186,6 @@ export default defineConfig({
       "unicorn/prefer-module": "off",
       "unicorn/prefer-number-coercion": "off",
       "unicorn/prefer-ternary": "off",
-      "vitest/consistent-test-it": "off",
       "vitest/max-expects": "off",
       "vitest/no-conditional-expect": "off",
       "vitest/no-conditional-in-test": "off",
