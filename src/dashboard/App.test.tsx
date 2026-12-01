@@ -64,7 +64,7 @@ describe("App", () => {
         screen.getByText(
           "データがありません。KING OF TIME のページからダッシュボードを開いてください。",
         ),
-      ).toBeInTheDocument();
+      ).toBeInstanceOf(Element);
     });
   });
 
@@ -75,7 +75,7 @@ describe("App", () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText("KotDiff Dashboard")).toBeInTheDocument();
+      expect(screen.getByText("KotDiff Dashboard")).toBeInstanceOf(Element);
     });
   });
 
@@ -88,7 +88,7 @@ describe("App", () => {
     await waitFor(() => {
       // The date should be displayed somewhere in the DOM
       const dateString = new Date(mockDashboardData.generatedAt).toLocaleString("ja-JP");
-      expect(screen.getByText(dateString)).toBeInTheDocument();
+      expect(screen.getByText(dateString)).toBeInstanceOf(Element);
     });
   });
 
@@ -99,8 +99,8 @@ describe("App", () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText("時間貯金")).toBeInTheDocument();
-      expect(screen.getByText("残り日数")).toBeInTheDocument();
+      expect(screen.getByText("時間貯金")).toBeInstanceOf(Element);
+      expect(screen.getByText("残り日数")).toBeInstanceOf(Element);
     });
   });
 
@@ -110,7 +110,7 @@ describe("App", () => {
 
     render(<App />);
     await waitFor(() => {
-      expect(screen.getByText("KotDiff Dashboard")).toBeInTheDocument();
+      expect(screen.getByText("KotDiff Dashboard")).toBeInstanceOf(Element);
     });
 
     const listener = defined(onChangedAddListener.mock.calls[0]?.[0]);
@@ -120,7 +120,7 @@ describe("App", () => {
 
     await waitFor(() => {
       const dateString = new Date(updated.generatedAt).toLocaleString("ja-JP");
-      expect(screen.getByText(dateString)).toBeInTheDocument();
+      expect(screen.getByText(dateString)).toBeInstanceOf(Element);
     });
   });
 

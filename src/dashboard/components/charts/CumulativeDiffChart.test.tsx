@@ -9,12 +9,12 @@ describe("CumulativeDiffChart", () => {
   test("shows no-data message when all rows have null cumulativeDiff", () => {
     const rows = [makeUnworkedRow(), makeUnworkedRow()];
     render(<CumulativeDiffChart rows={rows} />);
-    expect(screen.getByText("データがありません")).toBeInTheDocument();
+    expect(screen.getByText("データがありません")).toBeInstanceOf(Element);
   });
 
   test("shows no-data message when rows is empty", () => {
     render(<CumulativeDiffChart rows={[]} />);
-    expect(screen.getByText("データがありません")).toBeInTheDocument();
+    expect(screen.getByText("データがありません")).toBeInstanceOf(Element);
   });
 
   test("renders SVG with aria-label when data is present", () => {
@@ -23,7 +23,7 @@ describe("CumulativeDiffChart", () => {
       makeRow({ date: "03/02（火）", cumulativeDiff: 2 }),
     ];
     render(<CumulativeDiffChart rows={rows} />);
-    expect(screen.getByRole("img", { name: "累積差分チャート" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "累積差分チャート" })).toBeInstanceOf(Element);
   });
 
   test("renders polyline for the line chart", () => {
@@ -32,7 +32,7 @@ describe("CumulativeDiffChart", () => {
       makeRow({ date: "03/02（火）", cumulativeDiff: 2 }),
     ];
     const { container } = render(<CumulativeDiffChart rows={rows} />);
-    expect(container.querySelector("polyline")).toBeInTheDocument();
+    expect(container.querySelector("polyline")).not.toBeNull();
   });
 
   test("uses green line color when last value is positive", () => {
@@ -42,7 +42,7 @@ describe("CumulativeDiffChart", () => {
     ];
     const { container } = render(<CumulativeDiffChart rows={rows} />);
     const polyline = container.querySelector("polyline");
-    expect(polyline).toHaveAttribute("stroke", "#16a34a");
+    expect(polyline?.getAttribute("stroke")).toBe("#16a34a");
   });
 
   test("uses red line color when last value is negative", () => {
@@ -52,7 +52,7 @@ describe("CumulativeDiffChart", () => {
     ];
     const { container } = render(<CumulativeDiffChart rows={rows} />);
     const polyline = container.querySelector("polyline");
-    expect(polyline).toHaveAttribute("stroke", "#dc2626");
+    expect(polyline?.getAttribute("stroke")).toBe("#dc2626");
   });
 
   test("renders data points as circles", () => {

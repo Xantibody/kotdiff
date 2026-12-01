@@ -10,7 +10,7 @@ describe("TimelineBar", () => {
   test("renders an empty div when segments is empty", () => {
     const { container } = render(<TimelineBar segments={[]} />);
     const div = container.firstElementChild;
-    expect(div).toBeInTheDocument();
+    expect(div).not.toBeNull();
     expect(div?.classList.contains("h-5")).toBe(true);
     // No guide line divs rendered when no segments
     expect(container.querySelectorAll(".bg-gray-300")).toHaveLength(0);
@@ -29,7 +29,7 @@ describe("TimelineBar", () => {
     ];
     const { container } = render(<TimelineBar segments={segments} />);
     const workDiv = defined(container.querySelector<HTMLElement>(".bg-blue-400"));
-    expect(workDiv).toBeInTheDocument();
+    expect(workDiv).not.toBeNull();
     expect(workDiv.style.width).toBe("0%");
   });
 
@@ -63,7 +63,7 @@ describe("TimelineBar", () => {
     ];
     const { container } = render(<TimelineBar segments={segments} />);
     const workDiv = container.querySelector(".bg-blue-400");
-    expect(workDiv).toBeInTheDocument();
+    expect(workDiv).not.toBeNull();
   });
 
   test("renders break segment with amber background", () => {
@@ -79,7 +79,7 @@ describe("TimelineBar", () => {
     ];
     const { container } = render(<TimelineBar segments={segments} />);
     const breakDiv = container.querySelector(".bg-amber-200");
-    expect(breakDiv).toBeInTheDocument();
+    expect(breakDiv).not.toBeNull();
   });
 
   test("renders multiple segments", () => {
