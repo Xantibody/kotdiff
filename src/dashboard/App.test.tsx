@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
 import { render, screen, waitFor } from "@testing-library/react";
 import { App } from "./App";
 import type { DashboardData } from "../types";

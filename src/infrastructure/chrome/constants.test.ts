@@ -1,4 +1,4 @@
-import { describe, test, expect } from "vitest";
+import { describe, test, expect } from "vite-plus/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 

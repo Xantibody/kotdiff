@@ -45,12 +45,9 @@
 
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
+            # lint・fmt・型チェック・テスト・ビルドは npm の vite-plus が持つ
             nodejs_22
             pnpm
-            typescript
-            typescript-go
-            oxlint
-            oxfmt
           ];
         };
       }

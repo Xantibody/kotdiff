@@ -1,4 +1,4 @@
-import { describe, test, expect } from "vitest";
+import { describe, test, expect } from "vite-plus/test";
 import { scrapeStatutoryOvertime } from "./StatutoryOvertimeScraper";
 
 // KOT のフレックスタイム集計 [残業時間詳細] テーブルを模した DOM

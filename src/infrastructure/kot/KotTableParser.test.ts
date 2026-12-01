@@ -1,4 +1,4 @@
-import { describe, test, expect } from "vitest";
+import { describe, test, expect } from "vite-plus/test";
 
 import { defined } from "../../test-utils";
 import { parseRow, rawRowToDashboardRow, parseKotTable } from "./KotTableParser";

@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
 import { chromeStorageAdapter, onDashboardDataChanged } from "./ChromeStorageAdapter";
 
 const mockGet = vi.fn();

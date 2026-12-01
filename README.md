@@ -179,8 +179,10 @@ programs.firefox.profiles.<profile>.extensions.packages = [
 
 ### 前提条件
 
-- Node.js 22
+- Node.js 22（22.18 以降）
 - pnpm 10
+
+lint・フォーマット・型チェック・テスト・ビルドは [Vite+](https://viteplus.dev/)（`vite-plus` パッケージの `vp` コマンド）で行う。
 
 ### ビルド
 
@@ -196,11 +198,12 @@ pnpm run build
 | コマンド | 説明 |
 |---------|------|
 | `pnpm build` | 全コンポーネントをビルド |
-| `pnpm test` | テストをウォッチモードで実行（vitest）|
+| `pnpm test` | テストをウォッチモードで実行（`vp test`）|
 | `pnpm test:run` | テストを1回実行 |
-| `pnpm lint` | `src/` を oxlint でチェック |
-| `pnpm fmt` | `src/` を oxfmt でフォーマット |
-| `pnpm verify` | fmt:check + lint + test:run を一括実行 |
+| `pnpm lint` | `src/` を lint し、型もチェック（`vp lint`）|
+| `pnpm fmt` | `src/` と `vite.config.ts` をフォーマット（`vp fmt`）|
+| `pnpm typecheck` | 型チェックだけを実行（`vp check`）|
+| `pnpm verify` | fmt:check + lint + typecheck + test:run を一括実行 |
 | `pnpm package:local` | ローカル用 zip / xpi を生成 |
 
 ### ローカル検証

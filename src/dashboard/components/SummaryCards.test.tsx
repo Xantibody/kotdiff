@@ -1,4 +1,4 @@
-import { describe, test, expect } from "vitest";
+import { describe, test, expect } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import { SummaryCards } from "./SummaryCards";
 import type { DashboardSummary } from "../../domain/aggregates/WorkMonth";

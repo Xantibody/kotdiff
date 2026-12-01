@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { isWorkedDay, getWorkDayDiff, hasInsufficientBreak } from "./WorkDay";
 import type { WorkDay } from "./WorkDay";
 

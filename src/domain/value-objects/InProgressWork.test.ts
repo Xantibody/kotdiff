@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { calcEstimatedWorkTime, calcClockOutTarget } from "./InProgressWork";
 import type { InProgressRowData } from "./InProgressWork";
 import { asDecimalHours } from "./TimeRecord";
