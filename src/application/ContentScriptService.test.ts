@@ -1,5 +1,6 @@
-import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
+import { describe, test, expect, vi, onTestFinished } from "vite-plus/test";
 
+import { defined } from "../test-utils";
 import { createContentScriptService } from "./ContentScriptService";
 import type { ContentScriptServiceInstance } from "./ContentScriptService";
 import type { StoragePort } from "../infrastructure/chrome/ports/StoragePort";
@@ -132,65 +133,79 @@ function createKotTable(cellOverrides: Record<string, string> = {}): HTMLTableEl
   return table;
 }
 
-describe("ContentScriptService", () => {
-  let storage: ReturnType<typeof createMockStorage>;
-  let messaging: ReturnType<typeof createMockMessaging>;
-  let service: ContentScriptServiceInstance;
-
-  beforeEach(() => {
-    storage = createMockStorage();
-    messaging = createMockMessaging();
-    service = createContentScriptService(storage, messaging);
-    // Clean up any injected DOM elements from previous tests
+function setup(): {
+  storage: StoragePort;
+  messaging: MessagingPort;
+  service: ContentScriptServiceInstance;
+} {
+  const storage = createMockStorage();
+  const messaging = createMockMessaging();
+  const service = createContentScriptService(storage, messaging);
+  onTestFinished(() => {
     for (const el of document.querySelectorAll(".kotdiff-injected")) {
       el.remove();
     }
   });
+  return { storage, messaging, service };
+}
 
+function mountKotTable(table: HTMLTableElement = createKotTable()): HTMLTableElement {
+  const wrapper = document.createElement("div");
+  wrapper.classList.add("htBlock-adjastableTableF_inner");
+  wrapper.append(table);
+  document.body.append(wrapper);
+  onTestFinished(() => {
+    wrapper.remove();
+  });
+  return table;
+}
+
+function useFakeTimers(now: Date): void {
+  vi.useFakeTimers();
+  vi.setSystemTime(now);
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+}
+
+describe("ContentScriptService", () => {
   describe("run()", () => {
     test("returns early when the diff header already exists in the table", () => {
+      const { service } = setup();
       // 注入済み状態を再現: 対象テーブル内に差分ヘッダ th がある
-      const wrapper = document.createElement("div");
-      wrapper.classList.add("htBlock-adjastableTableF_inner");
       const table = createKotTable();
       const th = document.createElement("th");
       th.classList.add("kotdiff-injected");
       table.querySelector("thead tr")?.append(th);
-      wrapper.append(table);
-      document.body.append(wrapper);
+      mountKotTable(table);
 
       const consoleSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
+      onTestFinished(() => {
+        consoleSpy.mockRestore();
+      });
 
       service.run();
 
       expect(consoleSpy).toHaveBeenCalledWith("[kotdiff] already injecting or injected");
-
-      consoleSpy.mockRestore();
-      wrapper.remove();
     });
 
     test("stale kotdiff element outside the table does not block injection", () => {
+      const { storage, messaging } = setup();
       // KOT の再描画でテーブルの差分列は消えるがバナー div は残る
       const staleBanner = document.createElement("div");
       staleBanner.classList.add("kotdiff-injected");
       document.body.append(staleBanner);
 
-      const wrapper = document.createElement("div");
-      wrapper.classList.add("htBlock-adjastableTableF_inner");
-      const table = createKotTable();
-      wrapper.append(table);
-      document.body.append(wrapper);
+      const table = mountKotTable();
 
       const localService = createContentScriptService(storage, messaging, createMockTimer());
       localService.run();
 
       expect(table.querySelector("thead tr th.kotdiff-injected")).not.toBeNull();
-
-      wrapper.remove();
-      staleBanner.remove();
     });
 
     test("repeated run() calls while waiting for the table do not double-inject", () => {
+      const { storage, messaging } = setup();
       const mockDom = createMockDom();
       const localService = createContentScriptService(
         storage,
@@ -207,6 +222,7 @@ describe("ContentScriptService", () => {
     });
 
     test("resets injecting flag on waitForElement timeout so run() can retry", () => {
+      const { storage, messaging } = setup();
       const mockDom = createMockDom();
       const localService = createContentScriptService(
         storage,
@@ -229,19 +245,11 @@ describe("ContentScriptService", () => {
   });
 
   describe("inject() integration", () => {
-    test("injects diff column header and cell into KOT-style table", () => {
-      // Build DOM: .htBlock-adjastableTableF_inner > table
-      const wrapper = document.createElement("div");
-      wrapper.classList.add("htBlock-adjastableTableF_inner");
-      const table = createKotTable();
-      wrapper.append(table);
-      document.body.append(wrapper);
+    test("injects diff column header into KOT-style table", () => {
+      const { storage, messaging } = setup();
+      const table = mountKotTable();
 
-      const mockTimer = createMockTimer();
-      const localStorage = createMockStorage();
-      const localMessaging = createMockMessaging();
-
-      const localService = createContentScriptService(localStorage, localMessaging, mockTimer);
+      const localService = createContentScriptService(storage, messaging, createMockTimer());
       localService.run();
 
       // A kotdiff-injected marker should exist (from header or cell)
@@ -251,6 +259,14 @@ describe("ContentScriptService", () => {
       const diffTh = table.querySelector("thead tr th.kotdiff-injected");
       expect(diffTh).not.toBeNull();
       expect(diffTh?.querySelector("p")?.textContent).toBe("差分");
+    });
+
+    test("injects diff cell into each row of KOT-style table", () => {
+      const { storage, messaging } = setup();
+      const table = mountKotTable();
+
+      const localService = createContentScriptService(storage, messaging, createMockTimer());
+      localService.run();
 
       // tbody row should have an extra td cell
       const tbodyRow = table.querySelector("tbody tr");
@@ -259,18 +275,13 @@ describe("ContentScriptService", () => {
       expect(extraTd).not.toBeNull();
       // 8h actual - 8h expected = 0 diff → "+0:00"
       expect(extraTd?.textContent).toBe("+0:00");
-
-      // Clean up
-      wrapper.remove();
     });
 
     test("cross-midnight in-progress row (uncomplete, dated yesterday) gets in-progress diff cell", () => {
-      vi.useFakeTimers();
+      const { storage, messaging } = setup();
       // JST 07/03 00:08 — still working since 07/02 (UTC 表記でタイムゾーン非依存にする)
-      vi.setSystemTime(new Date("2026-07-02T15:08:00Z"));
+      useFakeTimers(new Date("2026-07-02T15:08:00Z"));
 
-      const wrapper = document.createElement("div");
-      wrapper.classList.add("htBlock-adjastableTableF_inner");
       const table = createKotTable({
         WORK_DAY: "07/02（木）",
         ALL_WORK_MINUTE: "",
@@ -283,15 +294,10 @@ describe("ContentScriptService", () => {
       table
         .querySelector('td[data-ht-sort-index="WORK_DAY"]')
         ?.classList.add("specific-uncomplete");
-      wrapper.append(table);
-      document.body.append(wrapper);
+      mountKotTable(table);
 
       const mockTimer = createMockTimer();
-      const localService = createContentScriptService(
-        createMockStorage(),
-        createMockMessaging(),
-        mockTimer,
-      );
+      const localService = createContentScriptService(storage, messaging, mockTimer);
       localService.run();
 
       // Work 10:13→24:08 minus breaks (0:53 + 3:11) = 9:51 → diff vs 8h = +1:51
@@ -302,19 +308,14 @@ describe("ContentScriptService", () => {
 
       // Periodic updates must keep running for the cross-midnight row
       expect(mockTimer.setInterval).toHaveBeenCalledTimes(1);
-
-      vi.useRealTimers();
-      wrapper.remove();
     });
 
     test("uncomplete yesterday row is not in-progress when today's row has a clock-in", () => {
-      vi.useFakeTimers();
+      const { storage, messaging } = setup();
       // JST 07/03 10:00 — 今日09:00に出勤済み。前日行は退勤打刻忘れのエラーであり、
       // 日跨ぎ勤務の継続中ではない(UTC 表記でタイムゾーン非依存にする)
-      vi.setSystemTime(new Date("2026-07-03T01:00:00Z"));
+      useFakeTimers(new Date("2026-07-03T01:00:00Z"));
 
-      const wrapper = document.createElement("div");
-      wrapper.classList.add("htBlock-adjastableTableF_inner");
       // 前日: 出勤打刻あり・退勤打刻なし → KOT はエラー勤務にする
       const table = createKotTable({
         WORK_DAY: "07/02（木）",
@@ -334,74 +335,57 @@ describe("ContentScriptService", () => {
           END_TIMERECORD: "",
         }),
       );
-      wrapper.append(table);
-      document.body.append(wrapper);
+      mountKotTable(table);
 
       const mockTimer = createMockTimer();
-      const localService = createContentScriptService(
-        createMockStorage(),
-        createMockMessaging(),
-        mockTimer,
-      );
+      const localService = createContentScriptService(storage, messaging, mockTimer);
       localService.run();
 
       const diffCells = table.querySelectorAll<HTMLTableCellElement>(
         "tbody tr td.kotdiff-injected",
       );
-      expect(diffCells).toHaveLength(2);
-
-      // 前日行は単なる打刻エラー — 進行中差分は表示しない
-      expect(diffCells[0]?.textContent).toBe("");
-      expect(diffCells[0]?.style.fontStyle).not.toBe("italic");
-
-      // 当日行が唯一の進行中行: 09:00→10:00 = 1h → 1h - 8h = -7:00
-      expect(diffCells[1]?.textContent).toBe("-7:00");
-      expect(diffCells[1]?.style.fontStyle).toBe("italic");
+      expect(
+        [...diffCells].map((td) => ({
+          text: td.textContent,
+          italic: td.style.fontStyle === "italic",
+        })),
+      ).toStrictEqual([
+        // 前日行は単なる打刻エラー — 進行中差分は表示しない
+        { text: "", italic: false },
+        // 当日行が唯一の進行中行: 09:00→10:00 = 1h → 1h - 8h = -7:00
+        { text: "-7:00", italic: true },
+      ]);
 
       // 定期更新ループはちょうど1つ
       expect(mockTimer.setInterval).toHaveBeenCalledTimes(1);
-
-      vi.useRealTimers();
-      wrapper.remove();
     });
 
     test("banner shows clock-out target while working today (issue #53)", () => {
-      vi.useFakeTimers();
+      const { storage, messaging } = setup();
       // JST 07/03 10:00 — 今日 09:00 出勤で勤務中（UTC 表記でタイムゾーン非依存にする）
-      vi.setSystemTime(new Date("2026-07-03T01:00:00Z"));
+      useFakeTimers(new Date("2026-07-03T01:00:00Z"));
 
-      const wrapper = document.createElement("div");
-      wrapper.classList.add("htBlock-adjastableTableF_inner");
-      const table = createKotTable({
-        WORK_DAY: "07/03（金）",
-        ALL_WORK_MINUTE: "",
-        START_TIMERECORD: "A\n09:00\n",
-        END_TIMERECORD: "",
-      });
-      wrapper.append(table);
-      document.body.append(wrapper);
-
-      const localService = createContentScriptService(
-        createMockStorage(),
-        createMockMessaging(),
-        createMockTimer(),
+      mountKotTable(
+        createKotTable({
+          WORK_DAY: "07/03（金）",
+          ALL_WORK_MINUTE: "",
+          START_TIMERECORD: "A\n09:00\n",
+          END_TIMERECORD: "",
+        }),
       );
+
+      const localService = createContentScriptService(storage, messaging, createMockTimer());
       localService.run();
 
       // 貯金 0・実働 1h → 残り 7h、退勤目安 = 10:00 + 7h = 17:00
       const banner = document.querySelector("div.kotdiff-injected");
       expect(banner?.textContent).toContain("あと 7:00 で貯金±0");
       expect(banner?.textContent).toContain("退勤目安 17:00");
-
-      vi.useRealTimers();
-      wrapper.remove();
     });
 
     test("scrapes statutory overtime from flex summary table into dashboard data", () => {
-      const wrapper = document.createElement("div");
-      wrapper.classList.add("htBlock-adjastableTableF_inner");
-      wrapper.append(createKotTable());
-      document.body.append(wrapper);
+      const { storage, messaging } = setup();
+      mountKotTable();
 
       // フレックスタイム集計 [残業時間詳細] 相当のテーブル
       const flexDiv = document.createElement("div");
@@ -412,29 +396,22 @@ describe("ContentScriptService", () => {
         </table>
       `;
       document.body.append(flexDiv);
+      onTestFinished(() => {
+        flexDiv.remove();
+      });
 
-      const localStorage = createMockStorage();
-      const localService = createContentScriptService(
-        localStorage,
-        createMockMessaging(),
-        createMockTimer(),
-      );
+      const localService = createContentScriptService(storage, messaging, createMockTimer());
       localService.run();
 
-      const saved = vi.mocked(localStorage.setDashboardData).mock.calls[0]?.[0];
+      const saved = vi.mocked(storage.setDashboardData).mock.calls[0]?.[0];
       expect(saved?.statutoryOvertime).toBeCloseTo(5 + 31 / 60, 5);
-
-      flexDiv.remove();
-      wrapper.remove();
     });
 
     test("re-injects diff column when KOT replaces the table", async () => {
       expect.hasAssertions();
-      const wrapper = document.createElement("div");
-      wrapper.classList.add("htBlock-adjastableTableF_inner");
-      const table = createKotTable();
-      wrapper.append(table);
-      document.body.append(wrapper);
+      const { storage, messaging } = setup();
+      const table = mountKotTable();
+      const wrapper = defined(table.parentElement);
 
       const { timer, fireRemovals } = createRemovalFiringTimer();
       const localService = createContentScriptService(storage, messaging, timer);
@@ -455,17 +432,12 @@ describe("ContentScriptService", () => {
       expect(newTable.querySelectorAll("tbody tr td.kotdiff-injected")).toHaveLength(1);
       // 再注入前に残骸バナーが除去され、バナーは1つだけ残る
       expect(document.querySelectorAll("div.kotdiff-injected")).toHaveLength(1);
-
-      wrapper.remove();
     });
 
     test("does not re-inject when the new table already has a diff header", async () => {
       expect.hasAssertions();
-      const wrapper = document.createElement("div");
-      wrapper.classList.add("htBlock-adjastableTableF_inner");
-      const table = createKotTable();
-      wrapper.append(table);
-      document.body.append(wrapper);
+      const { storage, messaging } = setup();
+      const table = mountKotTable();
 
       const { timer, fireRemovals } = createRemovalFiringTimer();
       const localService = createContentScriptService(storage, messaging, timer);
@@ -486,30 +458,18 @@ describe("ContentScriptService", () => {
       // 2回目の注入は起きない
       expect(storage.setDashboardData).toHaveBeenCalledTimes(1);
       expect(table.querySelectorAll("thead tr th.kotdiff-injected")).toHaveLength(1);
-
-      wrapper.remove();
     });
 
     test("injectDashboardButton is always called unconditionally", () => {
-      const wrapper = document.createElement("div");
-      wrapper.classList.add("htBlock-adjastableTableF_inner");
-      const table = createKotTable();
-      wrapper.append(table);
-      document.body.append(wrapper);
+      const { storage, messaging } = setup();
+      mountKotTable();
 
-      const mockTimer = createMockTimer();
-      const localStorage = createMockStorage();
-      const localMessaging = createMockMessaging();
-
-      const localService = createContentScriptService(localStorage, localMessaging, mockTimer);
+      const localService = createContentScriptService(storage, messaging, createMockTimer());
       localService.run();
 
       // Dashboard button injection is unconditional — button should be inside the banner div
       const banner = document.querySelector("div.kotdiff-injected");
       expect(banner?.querySelector("button")).not.toBeNull();
-
-      // Clean up
-      wrapper.remove();
     });
   });
 });

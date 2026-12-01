@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
+import { describe, test, expect, vi, onTestFinished } from "vite-plus/test";
 import { createDashboardButton, injectDashboardButton } from "./DashboardButtonRenderer";
 import { KOTDIFF_MARKER_CLASS } from "./styles";
 import type { StoragePort } from "../chrome/ports/StoragePort";
@@ -21,6 +21,12 @@ function createMockMessaging(): MessagingPort {
       .fn<MessagingPort["getExtensionUrl"]>()
       .mockReturnValue("chrome-extension://id/dashboard.html"),
   };
+}
+
+function clearBodyAfterTest(): void {
+  onTestFinished(() => {
+    document.body.innerHTML = "";
+  });
 }
 
 function createKotTable(): HTMLTableElement {
@@ -102,6 +108,7 @@ describe("createDashboardButton", () => {
   // 自動保存が書いた基準外労働時間を、ボタンからの保存で null に戻さない (issue #44)
   test("clicking button saves the statutory overtime of the flex summary table", async () => {
     expect.hasAssertions();
+    clearBodyAfterTest();
     document.body.innerHTML = `
       <table>
         <thead><tr><th>基準内労働時間</th><th>基準外労働時間</th></tr></thead>
@@ -122,10 +129,6 @@ describe("createDashboardButton", () => {
 });
 
 describe("injectDashboardButton", () => {
-  beforeEach(() => {
-    document.body.innerHTML = "";
-  });
-
   test("does nothing when no banner element exists", () => {
     const table = createKotTable();
     // No banner in DOM
@@ -135,6 +138,7 @@ describe("injectDashboardButton", () => {
   });
 
   test("appends button to banner when banner exists", () => {
+    clearBodyAfterTest();
     const banner = document.createElement("div");
     banner.classList.add(KOTDIFF_MARKER_CLASS);
     document.body.append(banner);

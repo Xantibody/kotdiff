@@ -1,18 +1,28 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from "vite-plus/test";
+import { describe, test, expect, vi, onTestFinished } from "vite-plus/test";
 import { browserTimerAdapter } from "./BrowserTimerAdapter";
 
 vi.setConfig({ testTimeout: 5000 });
 
+function useFakeTimers(): void {
+  vi.useFakeTimers();
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+}
+
+function appendElement(): HTMLDivElement {
+  const element = document.createElement("div");
+  document.body.append(element);
+  onTestFinished(() => {
+    document.body.innerHTML = "";
+  });
+  return element;
+}
+
 describe("BrowserTimerAdapter", () => {
   describe("setInterval", () => {
-    beforeEach(() => {
-      vi.useFakeTimers();
-    });
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
     test("calls callback after specified interval", () => {
+      useFakeTimers();
       const callback = vi.fn<() => void>();
       browserTimerAdapter.setInterval(callback, 1000);
       expect(callback).not.toHaveBeenCalled();
@@ -23,6 +33,7 @@ describe("BrowserTimerAdapter", () => {
     });
 
     test("cleanup function cancels the interval", () => {
+      useFakeTimers();
       const callback = vi.fn<() => void>();
       const cleanup = browserTimerAdapter.setInterval(callback, 1000);
       vi.advanceTimersByTime(1000);
@@ -34,14 +45,9 @@ describe("BrowserTimerAdapter", () => {
   });
 
   describe("observeRemoval", () => {
-    afterEach(() => {
-      document.body.innerHTML = "";
-    });
-
     test("calls onRemoved when element is removed from DOM", async () => {
       expect.hasAssertions();
-      const element = document.createElement("div");
-      document.body.append(element);
+      const element = appendElement();
       const onRemoved = vi.fn<() => void>();
       browserTimerAdapter.observeRemoval(element, onRemoved);
       // Remove the element — MutationObserver fires asynchronously
@@ -54,8 +60,7 @@ describe("BrowserTimerAdapter", () => {
     });
 
     test("cleanup function disconnects observer", () => {
-      const element = document.createElement("div");
-      document.body.append(element);
+      const element = appendElement();
       const onRemoved = vi.fn<() => void>();
       const cleanup = browserTimerAdapter.observeRemoval(element, onRemoved);
       cleanup();

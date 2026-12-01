@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, afterEach } from "vite-plus/test";
+import { describe, test, expect, vi, onTestFinished } from "vite-plus/test";
 import { createPeriodicUpdateController } from "./PeriodicUpdateController";
 import type { TimerPort } from "./ports/TimerPort";
 
@@ -121,17 +121,18 @@ function createInProgressRow(): HTMLTableRowElement {
   restEndCell.textContent = "";
   tr.append(startCell, endCell, workCell, restStartCell, restEndCell);
   document.body.append(tr);
+  onTestFinished(() => {
+    document.body.innerHTML = "";
+  });
   return tr;
 }
 
 describe("PeriodicUpdateController with in-progress row", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    document.body.innerHTML = "";
-  });
-
   test("updates diff cell text on interval tick with in-progress data", () => {
     vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const mockPort = createMockTimerPort();
     const controller = createPeriodicUpdateController(mockPort);
 

@@ -1,10 +1,16 @@
-import { describe, test, expect, beforeEach, vi } from "vite-plus/test";
+import { describe, test, expect, vi, onTestFinished } from "vite-plus/test";
 
 import { defined } from "../../test-utils";
 import { createBannerElement, renderBannerLine, injectStyles } from "./BannerRenderer";
 import { KOTDIFF_MARKER_CLASS, KOTDIFF_STYLE_ID } from "./styles";
 
 vi.setConfig({ testTimeout: 5000 });
+
+function removeStyleAfterTest(): void {
+  onTestFinished(() => {
+    document.querySelector(`#${KOTDIFF_STYLE_ID}`)?.remove();
+  });
+}
 
 describe("createBannerElement", () => {
   test("has correct marker class", () => {
@@ -66,11 +72,8 @@ describe("renderBannerLine", () => {
 });
 
 describe("injectStyles", () => {
-  beforeEach(() => {
-    document.querySelector(`#${KOTDIFF_STYLE_ID}`)?.remove();
-  });
-
   test("appends a style element with id kotdiff-styles to document.head", () => {
+    removeStyleAfterTest();
     injectStyles();
     const style = document.querySelector(`#${KOTDIFF_STYLE_ID}`);
     expect(style).not.toBeNull();
@@ -79,12 +82,14 @@ describe("injectStyles", () => {
   });
 
   test("does not add the kotdiff marker class to the style element", () => {
+    removeStyleAfterTest();
     injectStyles();
     const style = document.querySelector(`#${KOTDIFF_STYLE_ID}`);
     expect(style?.classList.contains(KOTDIFF_MARKER_CLASS)).toBe(false);
   });
 
   test("second call does not duplicate the style element", () => {
+    removeStyleAfterTest();
     injectStyles();
     injectStyles();
     expect(document.querySelectorAll(`#${KOTDIFF_STYLE_ID}`)).toHaveLength(1);

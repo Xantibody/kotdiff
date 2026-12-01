@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render, screen, waitFor } from "@testing-library/react";
 import { App } from "./App";
 import type { DashboardData } from "../types";
@@ -31,28 +31,28 @@ const mockDashboardData: DashboardData = {
   ],
 };
 
-const storageGet = vi.fn<(key: string) => Promise<Record<string, unknown>>>();
-const storageSet = vi.fn<(items: Record<string, unknown>) => Promise<void>>();
-const onChangedAddListener = vi.fn<(listener: ChangeListener) => void>();
-const onChangedRemoveListener = vi.fn<(listener: ChangeListener) => void>();
+function stubChrome(stored: Record<string, unknown>) {
+  const storageGet = vi
+    .fn<(key: string) => Promise<Record<string, unknown>>>()
+    .mockResolvedValue(stored);
+  const storageSet = vi
+    .fn<(items: Record<string, unknown>) => Promise<void>>()
+    .mockResolvedValue(undefined);
+  const onChangedAddListener = vi.fn<(listener: ChangeListener) => void>();
+  const onChangedRemoveListener = vi.fn<(listener: ChangeListener) => void>();
+  vi.stubGlobal("chrome", {
+    storage: {
+      local: { get: storageGet, set: storageSet },
+      onChanged: { addListener: onChangedAddListener, removeListener: onChangedRemoveListener },
+    },
+  });
+  return { onChangedAddListener, onChangedRemoveListener };
+}
 
 describe("App", () => {
-  beforeEach(() => {
-    storageGet.mockReset().mockResolvedValue({});
-    storageSet.mockReset().mockResolvedValue(undefined);
-    onChangedAddListener.mockReset();
-    onChangedRemoveListener.mockReset();
-    vi.stubGlobal("chrome", {
-      storage: {
-        local: { get: storageGet, set: storageSet },
-        onChanged: { addListener: onChangedAddListener, removeListener: onChangedRemoveListener },
-      },
-    });
-  });
-
   test("renders loading/no-data state when chrome storage returns nothing", async () => {
     expect.hasAssertions();
-    storageGet.mockResolvedValue({});
+    stubChrome({});
 
     render(<App />);
 
@@ -67,9 +67,7 @@ describe("App", () => {
 
   test("renders dashboard heading when data is available", async () => {
     expect.hasAssertions();
-    storageGet.mockResolvedValue({
-      kotdiff_dashboard_data: mockDashboardData,
-    });
+    stubChrome({ kotdiff_dashboard_data: mockDashboardData });
 
     render(<App />);
 
@@ -80,9 +78,7 @@ describe("App", () => {
 
   test("renders generatedAt timestamp when data is available", async () => {
     expect.hasAssertions();
-    storageGet.mockResolvedValue({
-      kotdiff_dashboard_data: mockDashboardData,
-    });
+    stubChrome({ kotdiff_dashboard_data: mockDashboardData });
 
     render(<App />);
 
@@ -95,9 +91,7 @@ describe("App", () => {
 
   test("renders summary cards section when data is available", async () => {
     expect.hasAssertions();
-    storageGet.mockResolvedValue({
-      kotdiff_dashboard_data: mockDashboardData,
-    });
+    stubChrome({ kotdiff_dashboard_data: mockDashboardData });
 
     render(<App />);
 
@@ -109,9 +103,7 @@ describe("App", () => {
 
   test("storage の変更を購読してダッシュボードを最新化する (issue #29)", async () => {
     expect.hasAssertions();
-    storageGet.mockResolvedValue({
-      kotdiff_dashboard_data: mockDashboardData,
-    });
+    const { onChangedAddListener } = stubChrome({ kotdiff_dashboard_data: mockDashboardData });
 
     render(<App />);
     await waitFor(() => {
@@ -131,7 +123,7 @@ describe("App", () => {
 
   test("アンマウント時に storage リスナーを解除する", async () => {
     expect.hasAssertions();
-    storageGet.mockResolvedValue({
+    const { onChangedAddListener, onChangedRemoveListener } = stubChrome({
       kotdiff_dashboard_data: mockDashboardData,
     });
 

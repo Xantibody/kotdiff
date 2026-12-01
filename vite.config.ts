@@ -195,7 +195,6 @@ export default defineConfig({
       // 一括で直すと差分が読めないため、採否を規則ごとに別の変更で決めるまで更新前の強さに留める
       "typescript/prefer-readonly-parameter-types": "off",
       "vitest/max-expects": "off",
-      "vitest/no-hooks": "off",
     },
     overrides: [
       {

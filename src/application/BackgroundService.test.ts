@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { defined } from "../test-utils";
 import { createBackgroundService } from "./BackgroundService";
 import type { BackgroundServiceInstance } from "./BackgroundService";
@@ -62,25 +62,27 @@ function createMockContextMenus(): ContextMenusPort {
   };
 }
 
+function setup(): {
+  storage: StoragePort;
+  action: ActionPort;
+  tabs: TabsPort;
+  messaging: MessagingPort;
+  contextMenus: ContextMenusPort;
+  service: BackgroundServiceInstance;
+} {
+  const storage = createMockStorage();
+  const action = createMockAction();
+  const tabs = createMockTabs();
+  const messaging = createMockMessaging();
+  const contextMenus = createMockContextMenus();
+  const service = createBackgroundService(storage, action, tabs, messaging, contextMenus);
+  return { storage, action, tabs, messaging, contextMenus, service };
+}
+
 describe("BackgroundService", () => {
-  let storage: ReturnType<typeof createMockStorage>;
-  let action: ReturnType<typeof createMockAction>;
-  let tabs: ReturnType<typeof createMockTabs>;
-  let messaging: ReturnType<typeof createMockMessaging>;
-  let contextMenus: ReturnType<typeof createMockContextMenus>;
-  let service: BackgroundServiceInstance;
-
-  beforeEach(() => {
-    storage = createMockStorage();
-    action = createMockAction();
-    tabs = createMockTabs();
-    messaging = createMockMessaging();
-    contextMenus = createMockContextMenus();
-    service = createBackgroundService(storage, action, tabs, messaging, contextMenus);
-  });
-
   describe("init()", () => {
     test("registers listeners on action, contextMenus, and messaging", () => {
+      const { action, contextMenus, messaging, service } = setup();
       service.init();
       expect(action.onClicked).toHaveBeenCalledTimes(1);
       expect(contextMenus.onClicked).toHaveBeenCalledTimes(1);
@@ -89,6 +91,7 @@ describe("BackgroundService", () => {
 
     test("action.onClicked triggers openDashboardTab", async () => {
       expect.hasAssertions();
+      const { storage, action, tabs, messaging, service } = setup();
       vi.mocked(messaging.getExtensionUrl).mockReturnValue("chrome-extension://id/dashboard.html");
       vi.mocked(storage.getDashboardData).mockResolvedValue({
         rows: [],
@@ -110,6 +113,7 @@ describe("BackgroundService", () => {
 
   describe("onInstalled()", () => {
     test("creates 'KOT 画面を開く' normal menu item", () => {
+      const { contextMenus, service } = setup();
       service.onInstalled();
       expect(contextMenus.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -122,6 +126,7 @@ describe("BackgroundService", () => {
     });
 
     test("does not call storage methods", () => {
+      const { storage, service } = setup();
       service.onInstalled();
       expect(storage.getDashboardData).not.toHaveBeenCalled();
       expect(storage.setDashboardData).not.toHaveBeenCalled();
@@ -131,6 +136,7 @@ describe("BackgroundService", () => {
   describe("handleContextMenuClick (via init listener)", () => {
     test("'open-kot' menu click calls openKotTab (no existing tab)", async () => {
       expect.hasAssertions();
+      const { tabs, contextMenus, service } = setup();
       vi.mocked(tabs.queryByUrl).mockResolvedValue([]);
       service.init();
 
@@ -147,6 +153,7 @@ describe("BackgroundService", () => {
 
     test("'open-kot' menu click calls openKotTab (existing tab found)", async () => {
       expect.hasAssertions();
+      const { tabs, contextMenus, service } = setup();
       vi.mocked(tabs.queryByUrl).mockResolvedValue([1]);
       service.init();
 
@@ -163,6 +170,7 @@ describe("BackgroundService", () => {
 
     test("ignores unknown menuItemId", async () => {
       expect.hasAssertions();
+      const { tabs, contextMenus, service } = setup();
       service.init();
 
       const handler = defined(vi.mocked(contextMenus.onClicked).mock.calls[0]?.[0]);
@@ -179,6 +187,7 @@ describe("BackgroundService", () => {
   describe("handleMessage (via init listener)", () => {
     test("opens dashboard tab when kotdiff-open-dashboard message received", async () => {
       expect.hasAssertions();
+      const { storage, tabs, messaging, service } = setup();
       vi.mocked(messaging.getExtensionUrl).mockReturnValue("chrome-extension://id/dashboard.html");
       vi.mocked(storage.getDashboardData).mockResolvedValue({
         rows: [],
@@ -199,6 +208,7 @@ describe("BackgroundService", () => {
 
     test("ignores unknown message types", async () => {
       expect.hasAssertions();
+      const { tabs, messaging, service } = setup();
       service.init();
 
       const handler = defined(vi.mocked(messaging.onMessage).mock.calls[0]?.[0]);
