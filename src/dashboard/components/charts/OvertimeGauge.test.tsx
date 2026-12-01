@@ -1,7 +1,9 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import { OvertimeGauge } from "./OvertimeGauge";
 import { defined } from "../../../test-utils";
+
+vi.setConfig({ testTimeout: 5000 });
 
 /** Extracts the start/end coordinates from an SVG arc path ("M x y A rx ry rot laf swf x y"). */
 function extractArcEndpoints(d: string): { x: number; y: number }[] {

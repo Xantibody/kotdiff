@@ -1,6 +1,8 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from "vite-plus/test";
 import { browserTimerAdapter } from "./BrowserTimerAdapter";
 
+vi.setConfig({ testTimeout: 5000 });
+
 describe("BrowserTimerAdapter", () => {
   describe("setInterval", () => {
     beforeEach(() => {

@@ -1,7 +1,9 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import { DailyTable } from "./DailyTable";
 import { makeWorkedRow, makeUnworkedRow, makeRow } from "../test-helpers";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("DailyTable", () => {
   test("renders table header columns", () => {

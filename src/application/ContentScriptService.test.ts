@@ -7,6 +7,8 @@ import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort
 import type { TimerPort } from "../infrastructure/ui/ports/TimerPort";
 import type { DomReadyPort } from "../infrastructure/ui/ports/DomReadyPort";
 
+vi.setConfig({ testTimeout: 5000 });
+
 function createMockTimer(): TimerPort {
   return {
     setInterval: vi.fn<TimerPort["setInterval"]>().mockReturnValue(() => {}),

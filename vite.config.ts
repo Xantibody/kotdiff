@@ -196,7 +196,6 @@ export default defineConfig({
       "typescript/prefer-readonly-parameter-types": "off",
       "vitest/max-expects": "off",
       "vitest/no-hooks": "off",
-      "vitest/require-test-timeout": "off",
     },
     overrides: [
       {

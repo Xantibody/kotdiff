@@ -1,5 +1,7 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { extractTimeStrings, parseAllTimeRecords } from "./WorkTimeParser";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("extractTimeStrings", () => {
   test("空文字 → []", () => {

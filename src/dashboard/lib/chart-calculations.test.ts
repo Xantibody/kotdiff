@@ -1,5 +1,7 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { describeArc, extractWeekday, polarToCartesian } from "./chart-calculations";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("extractWeekday", () => {
   test("extracts weekday from full-width parentheses", () => {

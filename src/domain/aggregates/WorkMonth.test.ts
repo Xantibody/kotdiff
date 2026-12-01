@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 
 import { defined } from "../../test-utils";
 import { accumulateRows, buildDashboardSummary } from "./WorkMonth";
@@ -6,6 +6,8 @@ import type { RowInput } from "./WorkMonth";
 import type { DashboardData, DashboardRow } from "../../types";
 import { asDecimalHours } from "../value-objects/TimeRecord";
 import { DEFAULT_EXPECTED_HOURS } from "../constants";
+
+vi.setConfig({ testTimeout: 5000 });
 
 function dh(n: number) {
   return asDecimalHours(n);

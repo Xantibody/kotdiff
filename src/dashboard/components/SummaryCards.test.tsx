@@ -1,7 +1,9 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import { SummaryCards } from "./SummaryCards";
 import type { DashboardSummary } from "../../domain/aggregates/WorkMonth";
+
+vi.setConfig({ testTimeout: 5000 });
 
 function makeSummary(overrides: Partial<DashboardSummary> = {}): DashboardSummary {
   return {

@@ -8,6 +8,8 @@ import type { ActionPort } from "../infrastructure/chrome/ports/ActionPort";
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
 import type { ContextMenusPort } from "../infrastructure/chrome/ports/ContextMenusPort";
 
+vi.setConfig({ testTimeout: 5000 });
+
 // import はモジュール評価前に巻き上げられるため、stubGlobal は import 後で問題ない
 // (chrome API は onInstalled() 呼び出し時に初めて参照される)
 vi.stubGlobal("chrome", {

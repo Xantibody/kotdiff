@@ -1,7 +1,9 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 
 import { defined } from "../../test-utils";
 import { buildTimelineSegments } from "./timeline";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("buildTimelineSegments", () => {
   test("startTime が null なら空配列", () => {

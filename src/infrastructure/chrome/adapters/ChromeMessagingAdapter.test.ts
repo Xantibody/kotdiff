@@ -3,6 +3,8 @@ import { describe, test, expect, vi } from "vite-plus/test";
 import { defined } from "../../../test-utils";
 import { chromeMessagingAdapter } from "./ChromeMessagingAdapter";
 
+vi.setConfig({ testTimeout: 5000 });
+
 const mockAddListener =
   vi.fn<(listener: (message: unknown, sender: chrome.runtime.MessageSender) => void) => void>();
 const mockSendMessage = vi.fn<(message: unknown) => Promise<unknown>>();

@@ -2,6 +2,8 @@ import { describe, test, expect, vi, afterEach } from "vite-plus/test";
 import { createPeriodicUpdateController } from "./PeriodicUpdateController";
 import type { TimerPort } from "./ports/TimerPort";
 
+vi.setConfig({ testTimeout: 5000 });
+
 // Create a mock TimerPort
 function createMockTimerPort(): TimerPort & {
   triggerInterval: () => void;

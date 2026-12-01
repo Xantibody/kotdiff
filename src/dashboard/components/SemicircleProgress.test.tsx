@@ -1,6 +1,8 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import { SemicircleProgress } from "./SemicircleProgress";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("SemicircleProgress", () => {
   test("renders an SVG element", () => {

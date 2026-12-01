@@ -1,8 +1,10 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 
 import { defined } from "../../test-utils";
 import { parseRow, rawRowToDashboardRow, parseKotTable } from "./KotTableParser";
 import type { RawTableRow } from "./RawTableRow";
+
+vi.setConfig({ testTimeout: 5000 });
 
 function createRow(
   data: Record<string, string>,

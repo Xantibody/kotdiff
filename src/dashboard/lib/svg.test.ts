@@ -1,7 +1,9 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 
 import { defined } from "../../test-utils";
 import { generateTicks, linearScale, niceRange } from "./svg";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("linearScale", () => {
   test("maps domain to range linearly", () => {

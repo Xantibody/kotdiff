@@ -1,8 +1,10 @@
-import { describe, test, expect, beforeEach } from "vite-plus/test";
+import { describe, test, expect, beforeEach, vi } from "vite-plus/test";
 
 import { defined } from "../../test-utils";
 import { createBannerElement, renderBannerLine, injectStyles } from "./BannerRenderer";
 import { KOTDIFF_MARKER_CLASS, KOTDIFF_STYLE_ID } from "./styles";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("createBannerElement", () => {
   test("has correct marker class", () => {

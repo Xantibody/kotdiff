@@ -1,5 +1,7 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { scrapeStatutoryOvertime } from "./StatutoryOvertimeScraper";
+
+vi.setConfig({ testTimeout: 5000 });
 
 // KOT のフレックスタイム集計 [残業時間詳細] テーブルを模した DOM
 function makeFlexSummaryTable(cellValue: string): HTMLElement {

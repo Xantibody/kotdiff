@@ -1,7 +1,9 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { readFile } from "node:fs/promises";
 
 import { KOT_URL, KOT_URL_PATTERN } from "./constants";
+
+vi.setConfig({ testTimeout: 5000 });
 
 async function readManifestMatches(filename: string): Promise<string[]> {
   const manifestPath = `${import.meta.dirname}/../../../${filename}`;

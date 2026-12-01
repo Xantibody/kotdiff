@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import {
   formatHM,
   formatDiff,
@@ -7,6 +7,8 @@ import {
   isDiffNegative,
   createWorkDuration,
 } from "./WorkDuration";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("createWorkDuration", () => {
   test("creates WorkDuration with given hours", () => {

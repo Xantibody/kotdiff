@@ -3,6 +3,8 @@ import { describe, test, expect, vi } from "vite-plus/test";
 import { defined } from "../../../test-utils";
 import { chromeContextMenusAdapter } from "./ChromeContextMenusAdapter";
 
+vi.setConfig({ testTimeout: 5000 });
+
 const mockCreate = vi.fn<typeof chrome.contextMenus.create>();
 const mockAddListener =
   vi.fn<

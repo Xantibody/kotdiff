@@ -1,10 +1,12 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import {
   MIN_BREAK_6_TO_8H,
   MIN_BREAK_8H_PLUS,
   isBreakSufficient,
   requiredBreakFor,
 } from "./BreakSufficiencyService";
+
+vi.setConfig({ testTimeout: 5000 });
 
 // 労基法 34 条: 労働時間が 6 時間を超える場合 45 分、8 時間を超える場合 60 分。
 // 「超える」なので 6h・8h ちょうどは下のレンジに入る。

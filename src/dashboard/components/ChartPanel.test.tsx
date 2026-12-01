@@ -1,8 +1,10 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ChartPanel } from "./ChartPanel";
 import type { DashboardSummary, WorkedDailyRow } from "../../domain/aggregates/WorkMonth";
+
+vi.setConfig({ testTimeout: 5000 });
 
 function makeRow(overrides: Partial<WorkedDailyRow> = {}): WorkedDailyRow {
   return {

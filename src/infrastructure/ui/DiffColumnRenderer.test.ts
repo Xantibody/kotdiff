@@ -1,4 +1,4 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import {
   createDiffCell,
   createDiffHeader,
@@ -9,6 +9,8 @@ import {
   updateEstimatedWorkCell,
 } from "./DiffColumnRenderer";
 import { KOTDIFF_MARKER_CLASS, WARNING_COLOR } from "./styles";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("createDiffHeader", () => {
   test("creates th with '差分' text", () => {

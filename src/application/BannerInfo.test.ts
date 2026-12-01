@@ -1,8 +1,10 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { buildBannerLines } from "./BannerInfo";
 import type { BannerLine } from "./BannerInfo";
 
 import { defined } from "../test-utils";
+
+vi.setConfig({ testTimeout: 5000 });
 
 function lineText(line: BannerLine): string {
   return line.map((s) => s.text).join("");

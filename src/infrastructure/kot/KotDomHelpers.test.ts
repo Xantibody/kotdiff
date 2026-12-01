@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 
 import { defined } from "../../test-utils";
 import {
@@ -11,6 +11,8 @@ import {
   findLastClockInRow,
   addColumnTooltips,
 } from "./KotDomHelpers";
+
+vi.setConfig({ testTimeout: 5000 });
 
 // detect 系関数は null を返すため、undefined 用の defined と同じ要領で null を除外する
 function nonNull<T>(x: T | null): T {

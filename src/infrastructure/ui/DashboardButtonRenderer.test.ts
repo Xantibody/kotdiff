@@ -4,6 +4,8 @@ import { KOTDIFF_MARKER_CLASS } from "./styles";
 import type { StoragePort } from "../chrome/ports/StoragePort";
 import type { MessagingPort } from "../chrome/ports/MessagingPort";
 
+vi.setConfig({ testTimeout: 5000 });
+
 function createMockStorage(): StoragePort {
   return {
     getDashboardData: vi.fn<StoragePort["getDashboardData"]>().mockResolvedValue(null),

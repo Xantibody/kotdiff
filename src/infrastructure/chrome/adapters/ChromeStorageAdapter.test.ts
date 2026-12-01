@@ -2,6 +2,8 @@ import { describe, test, expect, vi } from "vite-plus/test";
 import { defined } from "../../../test-utils";
 import { chromeStorageAdapter, onDashboardDataChanged } from "./ChromeStorageAdapter";
 
+vi.setConfig({ testTimeout: 5000 });
+
 type ChangeListener = (changes: Record<string, { newValue?: unknown }>, areaName: string) => void;
 const mockGet = vi.fn<(key: string) => Promise<Record<string, unknown>>>();
 const mockSet = vi.fn<(items: Record<string, unknown>) => Promise<void>>();

@@ -1,8 +1,10 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render } from "@testing-library/react";
 import { TimelineBar } from "./TimelineBar";
 import type { TimelineSegment } from "../lib/timeline";
 import { defined } from "../../test-utils";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("TimelineBar", () => {
   test("renders an empty div when segments is empty", () => {

@@ -1,7 +1,9 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { scrapeLeaveBalances } from "./LeaveBalanceScraper";
 
 import { defined } from "../../test-utils";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("scrapeLeaveBalances", () => {
   test("returns empty array when no elements found", () => {

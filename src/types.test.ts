@@ -1,5 +1,7 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { isDashboardData, isKotDayType, isNonWorkingDayType } from "./types";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("isKotDayType", () => {
   test("accepts 法定外休日 (rendered by KOT on swapped-leave days)", () => {

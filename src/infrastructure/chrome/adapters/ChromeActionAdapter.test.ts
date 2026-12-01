@@ -3,6 +3,8 @@ import { describe, test, expect, vi } from "vite-plus/test";
 import { defined } from "../../../test-utils";
 import { chromeActionAdapter } from "./ChromeActionAdapter";
 
+vi.setConfig({ testTimeout: 5000 });
+
 const mockAddListener = vi.fn<(listener: (tab: Pick<chrome.tabs.Tab, "id">) => void) => void>();
 const mockChrome = {
   action: {

@@ -1,6 +1,8 @@
 import { describe, test, expect, vi } from "vite-plus/test";
 import { chromeTabsAdapter } from "./ChromeTabsAdapter";
 
+vi.setConfig({ testTimeout: 5000 });
+
 const mockCreate = vi.fn<(props: chrome.tabs.CreateProperties) => Promise<unknown>>();
 const mockSendMessage = vi.fn<(tabId: number, message: unknown) => Promise<unknown>>();
 const mockQuery = vi.fn<(info: chrome.tabs.QueryInfo) => Promise<Pick<chrome.tabs.Tab, "id">[]>>();

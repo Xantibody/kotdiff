@@ -4,6 +4,8 @@ import { App } from "./App";
 import type { DashboardData } from "../types";
 import { defined } from "../test-utils";
 
+vi.setConfig({ testTimeout: 5000 });
+
 type ChangeListener = (changes: Record<string, { newValue?: unknown }>, areaName: string) => void;
 
 const mockDashboardData: DashboardData = {

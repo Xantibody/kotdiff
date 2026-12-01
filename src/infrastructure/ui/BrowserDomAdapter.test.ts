@@ -1,6 +1,8 @@
 import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
 import { browserDomAdapter } from "./BrowserDomAdapter";
 
+vi.setConfig({ testTimeout: 5000 });
+
 describe("browserDomAdapter", () => {
   beforeEach(() => {
     document.body.innerHTML = "";

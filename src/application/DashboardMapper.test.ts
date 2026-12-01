@@ -1,10 +1,12 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { toStorageData } from "./DashboardMapper";
 
 import { defined } from "../test-utils";
 import type { WorkDay } from "../domain/entities/WorkDay";
 import type { LeaveBalance } from "../domain/value-objects/LeaveBalance";
 import { asDecimalHours } from "../domain/value-objects/TimeRecord";
+
+vi.setConfig({ testTimeout: 5000 });
 
 function dh(n: number) {
   return asDecimalHours(n);
