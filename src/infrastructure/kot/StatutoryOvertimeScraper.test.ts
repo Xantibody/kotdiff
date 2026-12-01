@@ -43,9 +43,11 @@ describe("scrapeStatutoryOvertime", () => {
     expect(scrapeStatutoryOvertime(container)).toBeCloseTo(5 + 31 / 60, 5);
   });
 
-  test("returns null when the cell is empty", () => {
+  // 月の途中で基準時間を超えていない間、KOT はセルを空にする。null にすると
+  // 非フレックス扱いで日次の 実績−所定 の合計に戻り、#44 の過大表示が再発する
+  test("returns 0 when the flex summary table exists but the cell is empty", () => {
     const container = makeFlexSummaryTable("");
-    expect(scrapeStatutoryOvertime(container)).toBeNull();
+    expect(scrapeStatutoryOvertime(container)).toBe(0);
   });
 
   test("returns null when the cell is a placeholder --", () => {
