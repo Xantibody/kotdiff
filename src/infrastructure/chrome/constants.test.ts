@@ -14,15 +14,15 @@ async function readManifestMatches(filename: string): Promise<string[]> {
 describe("KOT URL constants", () => {
   // content_scripts の matches と queryByUrl のパターンが食い違うと、
   // 開いている KOT タブに一致せず常に新規タブが開かれてしまう (issue #18)
-  test("KOT_URL_PATTERN matches manifest.chrome.json content_scripts", async () => {
+  test("manifest.chrome.json content_scripts include KOT_URL_PATTERN", async () => {
     await expect(readManifestMatches("manifest.chrome.json")).resolves.toContain(KOT_URL_PATTERN);
   });
 
-  test("KOT_URL_PATTERN matches manifest.firefox.json content_scripts", async () => {
+  test("manifest.firefox.json content_scripts include KOT_URL_PATTERN", async () => {
     await expect(readManifestMatches("manifest.firefox.json")).resolves.toContain(KOT_URL_PATTERN);
   });
 
-  test("KOT_URL points to the actual KOT domain", () => {
+  test("points KOT_URL to the actual KOT domain", () => {
     expect(KOT_URL).toBe("https://s2.ta.kingoftime.jp/admin");
   });
 });

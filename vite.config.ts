@@ -162,6 +162,8 @@ export default defineConfig({
       "eslint/one-var": ["error", "never"],
       // describe の中でも test で書く
       "vitest/consistent-test-it": ["error", { fn: "test", withinDescribe: "test" }],
+      // 最上位の describe はテスト対象のクラス名・関数名 (BannerRenderer) をそのまま書く
+      "vitest/prefer-lowercase-title": ["error", { ignoreTopLevelDescribe: true }],
       // prefer-importing-vitest-globals と正反対の規則で、両方は守れない。テストは vite-plus/test から
       // 明示 import する側を取る (globals: true は Testing Library の後片付けのためだけに使う)
       "vitest/no-importing-vitest-globals": "off",
@@ -174,7 +176,6 @@ export default defineConfig({
       "vitest/max-expects": "off",
       "vitest/no-hooks": "off",
       "vitest/prefer-expect-assertions": "off",
-      "vitest/prefer-lowercase-title": "off",
       "vitest/require-hook": "off",
       "vitest/require-test-timeout": "off",
     },

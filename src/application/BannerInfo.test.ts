@@ -13,7 +13,7 @@ function lineHasColor(line: BannerLine, color: string): boolean {
 }
 
 describe("buildBannerLines", () => {
-  test("A: normal case (remaining days, low overtime)", () => {
+  test("normal case (remaining days, low overtime)", () => {
     const lines = buildBannerLines({
       remainingDays: 10,
       remainingRequired: 80,
@@ -30,7 +30,7 @@ describe("buildBannerLines", () => {
     expect(lineHasColor(defined(lines[1]), "green")).toBe(true);
   });
 
-  test("B: goal cleared case (remainingRequired <= 0)", () => {
+  test("goal cleared case (remainingRequired <= 0)", () => {
     const lines = buildBannerLines({
       remainingDays: 5,
       remainingRequired: 0,
@@ -48,7 +48,7 @@ describe("buildBannerLines", () => {
     expect(lineText(defined(lines[1]))).toContain("時間貯金");
   });
 
-  test("B2: goal cleared with surplus (remainingRequired < 0)", () => {
+  test("goal cleared with surplus (remainingRequired < 0)", () => {
     const lines = buildBannerLines({
       remainingDays: 5,
       remainingRequired: -5,
@@ -67,7 +67,7 @@ describe("buildBannerLines", () => {
     expect(lineText(defined(lines[1]))).toContain("時間貯金");
   });
 
-  test("I: projectedOvertime = 45 (exactly 45h → overtime warning)", () => {
+  test("projectedOvertime = 45 (exactly 45h → overtime warning)", () => {
     const lines = buildBannerLines({
       remainingDays: 5,
       remainingRequired: 40,
@@ -81,7 +81,7 @@ describe("buildBannerLines", () => {
     expect(lineText(defined(lines[2]))).not.toContain("回避可能");
   });
 
-  test("G: projectedOvertime = 36.01 (80%+ → avoidance suggestion)", () => {
+  test("projectedOvertime = 36.01 (80%+ → avoidance suggestion)", () => {
     const lines = buildBannerLines({
       remainingDays: 10,
       remainingRequired: 80,
@@ -96,7 +96,7 @@ describe("buildBannerLines", () => {
     expect(lineText(defined(lines[2]))).toContain("8:54");
   });
 
-  test("F: projectedOvertime = 36 (exactly 80% → no warning)", () => {
+  test("projectedOvertime = 36 (exactly 80% → no warning)", () => {
     const lines = buildBannerLines({
       remainingDays: 10,
       remainingRequired: 80,
@@ -107,7 +107,7 @@ describe("buildBannerLines", () => {
     expect(lines).toHaveLength(2);
   });
 
-  test("A-negative: negative cumulativeDiff shows red color", () => {
+  test("negative cumulativeDiff shows red color", () => {
     const lines = buildBannerLines({
       remainingDays: 5,
       remainingRequired: 40,
@@ -119,7 +119,7 @@ describe("buildBannerLines", () => {
     expect(lineText(defined(lines[1]))).toContain("-");
   });
 
-  test("K: remainingDays = 0, projectedOvertime = 40 (end of month, 80%+ but no remaining days → no warning)", () => {
+  test("remainingDays = 0, projectedOvertime = 40 (end of month, 80%+ but no remaining days → no warning)", () => {
     const lines = buildBannerLines({
       remainingDays: 0,
       remainingRequired: 0,
