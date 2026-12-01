@@ -92,6 +92,26 @@ describe("createDashboardButton", () => {
     expect(storage.setDashboardData).toHaveBeenCalledTimes(1);
     expect(messaging.sendMessage).toHaveBeenCalledWith({ type: "kotdiff-open-dashboard" });
   });
+
+  // 自動保存が書いた基準外労働時間を、ボタンからの保存で null に戻さない (issue #44)
+  test("clicking button saves the statutory overtime of the flex summary table", async () => {
+    document.body.innerHTML = `
+      <table>
+        <thead><tr><th>基準内労働時間</th><th>基準外労働時間</th></tr></thead>
+        <tbody><tr><td>152.00</td><td>5.30</td></tr></tbody>
+      </table>
+    `;
+    const storage = createMockStorage();
+    const btn = createDashboardButton(createKotTable(), storage, createMockMessaging());
+
+    btn.click();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(storage.setDashboardData).toHaveBeenCalledWith(
+      expect.objectContaining({ statutoryOvertime: 5.5 }),
+    );
+  });
 });
 
 describe("injectDashboardButton", () => {

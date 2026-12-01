@@ -4,6 +4,7 @@ import { parseKotTable } from "../kot/KotTableParser";
 import { rawRowsToWorkDays } from "../kot/WorkDayMapper";
 import { toStorageData } from "../../application/DashboardMapper";
 import { scrapeLeaveBalances } from "../kot/LeaveBalanceScraper";
+import { scrapeStatutoryOvertime } from "../kot/StatutoryOvertimeScraper";
 import { KOTDIFF_MARKER_CLASS } from "./styles";
 
 export function createDashboardButton(
@@ -24,7 +25,12 @@ export function createDashboardButton(
       const rawRows = parseKotTable(tbody);
       const workDays = rawRowsToWorkDays(rawRows, new Date());
       const leaveBalances = scrapeLeaveBalances(document);
-      const dashboardData = toStorageData(workDays, leaveBalances, new Date().toISOString());
+      const dashboardData = toStorageData(
+        workDays,
+        leaveBalances,
+        new Date().toISOString(),
+        scrapeStatutoryOvertime(document),
+      );
       await storage.setDashboardData(dashboardData);
       await messaging.sendMessage({ type: "kotdiff-open-dashboard" });
     } catch (error) {
