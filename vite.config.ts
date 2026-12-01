@@ -146,8 +146,6 @@ export default defineConfig({
       "eslint/no-console": ["error", { allow: ["debug", "warn", "error"] }],
       // 値と型の import 文の分離は consistent-type-specifier-style と整合させる
       "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
-      // テスト専用の規則が entry point の top-level 実行を誤検知するため無効化
-      "jest/require-hook": "off",
       // fire-and-forget の .catch(console.error) パターンを許容する
       "promise/prefer-await-to-then": "off",
       // 合成ルート (application 層) は依存の集約が役割のため上限を緩める
@@ -176,10 +174,18 @@ export default defineConfig({
       "vitest/max-expects": "off",
       "vitest/no-hooks": "off",
       "vitest/prefer-expect-assertions": "off",
-      "vitest/require-hook": "off",
       "vitest/require-test-timeout": "off",
     },
     overrides: [
+      {
+        // entry point は top-level で起動するのが役割。vitest の require-hook はテストの
+        // セットアップを hook に入れさせる規則で、拡張の起動処理には当てはまらない
+        files: ["src/content.ts", "src/background.ts"],
+        rules: {
+          "jest/require-hook": "off",
+          "vitest/require-hook": "off",
+        },
+      },
       {
         // テスト・テストヘルパ向けの緩和
         files: [
