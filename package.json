@@ -33,7 +33,7 @@
     "@types/node": "^26.1.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "jsdom": "^28.1.0",
+    "happy-dom": "^21.0.4",
     "tailwindcss": "^4.2.1",
     "vite-plus": "^1.7.0"
   },

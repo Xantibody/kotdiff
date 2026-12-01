@@ -33,7 +33,7 @@ export default defineConfig({
   },
 
   test: {
-    environment: "jsdom",
+    environment: "happy-dom",
     globals: true,
     // デフォルト除外(**/node_modules/** 等)を上書きせず追加する
     exclude: [...configDefaults.exclude, ".direnv/**", ".claude/**"],

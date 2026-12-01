@@ -8,7 +8,7 @@ import {
   highlightBreakCellIfInsufficient,
   updateEstimatedWorkCell,
 } from "./DiffColumnRenderer";
-import { KOTDIFF_MARKER_CLASS } from "./styles";
+import { KOTDIFF_MARKER_CLASS, WARNING_COLOR } from "./styles";
 
 describe("createDiffHeader", () => {
   test("creates th with '差分' text", () => {
@@ -115,7 +115,10 @@ describe("highlightBreakCellIfInsufficient", () => {
 
     // 8h work with 0.5h break — insufficient (6h 超の勤務には 45 分必要)
     highlightBreakCellIfInsufficient(row, 8, 0.5);
-    expect(breakCell.style.backgroundColor).toBe("rgb(255, 204, 204)"); // WARNING_COLOR
+    // 色の正規化 (#ffcccc → rgb(...)) は DOM 実装ごとに違うため、同じ値を設定した要素と比べる
+    const expected = document.createElement("td");
+    expected.style.backgroundColor = WARNING_COLOR;
+    expect(breakCell.style.backgroundColor).toBe(expected.style.backgroundColor);
   });
 
   test("does not highlight when break is sufficient", () => {
