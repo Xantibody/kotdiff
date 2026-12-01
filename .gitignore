@@ -23,5 +23,6 @@ Thumbs.db
 # Project (実勤怠データを含む保存ページ)
 share/
 sample/
+.preview/
 decisions/
 plans/
