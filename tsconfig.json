@@ -10,7 +10,7 @@
     "exactOptionalPropertyTypes": true,
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "skipLibCheck": true,
-    "types": ["chrome", "node"],
+    "types": ["chrome", "node", "vite-plus/client"],
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
     "noUnusedLocals": true,

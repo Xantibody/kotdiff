@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
 import { createDashboardButton, injectDashboardButton } from "./DashboardButtonRenderer";
 import { KOTDIFF_MARKER_CLASS } from "./styles";
 import type { StoragePort } from "../chrome/ports/StoragePort";

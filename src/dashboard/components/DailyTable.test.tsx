@@ -1,4 +1,4 @@
-import { describe, test, expect } from "vitest";
+import { describe, test, expect } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import { DailyTable } from "./DailyTable";
 import { makeWorkedRow, makeUnworkedRow, makeRow } from "../test-helpers";

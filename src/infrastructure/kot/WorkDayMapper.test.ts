@@ -1,4 +1,4 @@
-import { describe, test, expect } from "vitest";
+import { describe, test, expect } from "vite-plus/test";
 import { rawRowToWorkDay, rawRowsToWorkDays, workDayToDashboardRow } from "./WorkDayMapper";
 import type { RawTableRow } from "./RawTableRow";
 

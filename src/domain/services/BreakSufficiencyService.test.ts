@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import {
   MIN_BREAK_6_TO_8H,
   MIN_BREAK_8H_PLUS,

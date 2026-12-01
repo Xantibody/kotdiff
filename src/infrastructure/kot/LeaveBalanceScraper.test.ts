@@ -1,4 +1,4 @@
-import { describe, test, expect } from "vitest";
+import { describe, test, expect } from "vite-plus/test";
 import { scrapeLeaveBalances } from "./LeaveBalanceScraper";
 
 import { defined } from "../../test-utils";

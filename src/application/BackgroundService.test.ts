@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
 import { defined } from "../test-utils";
 import { createBackgroundService } from "./BackgroundService";
 import type { BackgroundServiceInstance } from "./BackgroundService";

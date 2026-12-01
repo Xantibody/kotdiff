@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, afterEach } from "vitest";
+import { describe, test, expect, vi, afterEach } from "vite-plus/test";
 import { createPeriodicUpdateController } from "./PeriodicUpdateController";
 import type { TimerPort } from "./ports/TimerPort";
 

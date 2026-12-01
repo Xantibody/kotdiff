@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, afterEach } from "vite-plus/test";
 import { browserTimerAdapter } from "./BrowserTimerAdapter";
 
 describe("BrowserTimerAdapter", () => {
@@ -41,7 +41,7 @@ describe("BrowserTimerAdapter", () => {
       document.body.append(element);
       const onRemoved = vi.fn();
       browserTimerAdapter.observeRemoval(element, onRemoved);
-      // Remove the element — MutationObserver fires asynchronously in jsdom
+      // Remove the element — MutationObserver fires asynchronously
       element.remove();
       // Flush microtasks so the MutationObserver callback runs
       await new Promise((resolve) => {
