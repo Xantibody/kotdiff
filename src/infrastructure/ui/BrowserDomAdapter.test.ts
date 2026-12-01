@@ -48,6 +48,7 @@ describe("browserDomAdapter", () => {
 
   describe("waitForElement", () => {
     test("calls onFound when element appears after a DOM mutation", async () => {
+      expect.hasAssertions();
       const el = document.createElement("table");
       el.classList.add("existing-table");
       document.body.append(el);
@@ -71,6 +72,7 @@ describe("browserDomAdapter", () => {
     });
 
     test("calls onTimeout and stops observing when element does not appear within the default 30s", async () => {
+      expect.hasAssertions();
       vi.useFakeTimers();
       const onFound = vi.fn<(el: Element) => void>();
       const onTimeout = vi.fn<() => void>();
@@ -106,6 +108,7 @@ describe("browserDomAdapter", () => {
     });
 
     test("does not call onTimeout after the element was found", async () => {
+      expect.hasAssertions();
       vi.useFakeTimers();
       const onFound = vi.fn<(el: Element) => void>();
       const onTimeout = vi.fn<() => void>();

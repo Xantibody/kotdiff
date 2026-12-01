@@ -15,10 +15,12 @@ describe("KOT URL constants", () => {
   // content_scripts の matches と queryByUrl のパターンが食い違うと、
   // 開いている KOT タブに一致せず常に新規タブが開かれてしまう (issue #18)
   test("manifest.chrome.json content_scripts include KOT_URL_PATTERN", async () => {
+    expect.hasAssertions();
     await expect(readManifestMatches("manifest.chrome.json")).resolves.toContain(KOT_URL_PATTERN);
   });
 
   test("manifest.firefox.json content_scripts include KOT_URL_PATTERN", async () => {
+    expect.hasAssertions();
     await expect(readManifestMatches("manifest.firefox.json")).resolves.toContain(KOT_URL_PATTERN);
   });
 

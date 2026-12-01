@@ -103,6 +103,7 @@ describe("buildTimelineSegments", () => {
 // issue #12: 打刻順序が崩れた休憩ペアへの +24 正規化の誤適用ガード
 describe("buildTimelineSegments with corrupted break pairs", () => {
   test("終了 < 開始 の休憩ペアは無視して負幅セグメントを作らない", () => {
+    expect.hasAssertions();
     // 打刻欠落でペアがずれ、休憩終了(12:00) < 休憩開始(15:00) になったケース
     const segments = buildTimelineSegments("9:00", "18:00", ["15:00"], ["12:00"]);
     expect(segments.length).toBeGreaterThan(0);
@@ -112,6 +113,7 @@ describe("buildTimelineSegments with corrupted break pairs", () => {
   });
 
   test("前の休憩と重複するペアは無視してセグメントを時系列単調に保つ", () => {
+    expect.hasAssertions();
     const segments = buildTimelineSegments("9:00", "18:00", ["12:00", "12:30"], ["13:00", "12:45"]);
     let cursor = 0;
     for (const s of segments) {

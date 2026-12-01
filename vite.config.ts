@@ -38,6 +38,8 @@ export default defineConfig({
     // デフォルト除外(**/node_modules/** 等)を上書きせず追加する
     exclude: [...configDefaults.exclude, ".direnv/**", ".claude/**"],
     setupFiles: ["./src/test-setup.ts"],
+    // テストごとにモックの呼び出し記録を消す (各テストの beforeEach で vi.clearAllMocks しない)
+    clearMocks: true,
   },
 
   lint: {
@@ -158,6 +160,9 @@ export default defineConfig({
       "import/no-unassigned-import": ["error", { allow: ["**/*.css"] }],
       // 宣言は 1 文 1 変数に揃える (既定の always は複数宣言を 1 文にまとめさせる)
       "eslint/one-var": ["error", "never"],
+      // 文言をリソースに分ける (i18n) ための規則。UI は日本語だけで分ける予定がなく、{"日"} と包むか
+      // 定数に移すかでしか通せない。どちらも画面の文言をコンポーネントの中で読めなくするだけで、防げる誤りが無い
+      "react/jsx-no-literals": "off",
       // 自前のコンポーネントの見た目はコンポーネント側で決める。ui/ の部品 (shadcn/ui の写し) は
       // className を受けて呼び出し側で見た目を足すのが API なので、それだけ許す
       "react/forbid-component-props": [
@@ -171,6 +176,15 @@ export default defineConfig({
       ],
       // describe の中でも test で書く
       "vitest/consistent-test-it": ["error", { fn: "test", withinDescribe: "test" }],
+      // expect が一度も走らずに通るのは、非同期・ループ・コールバックの中に expect があるテストだけ
+      "vitest/prefer-expect-assertions": [
+        "error",
+        {
+          onlyFunctionsWithAsyncKeyword: true,
+          onlyFunctionsWithExpectInLoop: true,
+          onlyFunctionsWithExpectInCallback: true,
+        },
+      ],
       // 最上位の describe はテスト対象のクラス名・関数名 (BannerRenderer) をそのまま書く
       "vitest/prefer-lowercase-title": ["error", { ignoreTopLevelDescribe: true }],
       // prefer-importing-vitest-globals と正反対の規則で、両方は守れない。テストは vite-plus/test から
@@ -179,11 +193,9 @@ export default defineConfig({
 
       // oxlint 1.47 → 1.94 (Vite+ 移行) で新たに違反が出た規則。既存コードで約 3,000 件あり、
       // 一括で直すと差分が読めないため、採否を規則ごとに別の変更で決めるまで更新前の強さに留める
-      "react/jsx-no-literals": "off",
       "typescript/prefer-readonly-parameter-types": "off",
       "vitest/max-expects": "off",
       "vitest/no-hooks": "off",
-      "vitest/prefer-expect-assertions": "off",
       "vitest/require-test-timeout": "off",
     },
     overrides: [

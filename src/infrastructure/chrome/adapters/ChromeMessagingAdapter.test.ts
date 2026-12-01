@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 
 import { defined } from "../../../test-utils";
 import { chromeMessagingAdapter } from "./ChromeMessagingAdapter";
@@ -18,10 +18,6 @@ const mockChrome = {
 vi.stubGlobal("chrome", mockChrome);
 
 describe("ChromeMessagingAdapter", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   test("onMessage registers listener and delegates messages", () => {
     const handler = vi.fn<Parameters<typeof chromeMessagingAdapter.onMessage>[0]>();
     chromeMessagingAdapter.onMessage(handler);
@@ -54,6 +50,7 @@ describe("ChromeMessagingAdapter", () => {
   });
 
   test("sendMessage calls chrome.runtime.sendMessage", async () => {
+    expect.hasAssertions();
     mockSendMessage.mockResolvedValue(undefined);
     const msg = { type: "kotdiff-open-dashboard" };
     await chromeMessagingAdapter.sendMessage(msg);

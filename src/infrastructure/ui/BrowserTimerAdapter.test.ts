@@ -37,6 +37,7 @@ describe("BrowserTimerAdapter", () => {
     });
 
     test("calls onRemoved when element is removed from DOM", async () => {
+      expect.hasAssertions();
       const element = document.createElement("div");
       document.body.append(element);
       const onRemoved = vi.fn<() => void>();

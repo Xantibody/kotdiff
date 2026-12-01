@@ -64,6 +64,7 @@ describe("generateTicks", () => {
   });
 
   test("ticks are evenly spaced", () => {
+    expect.hasAssertions();
     const ticks = generateTicks(0, 10, 5);
     expect(ticks.length).toBeGreaterThanOrEqual(3);
     const step = defined(ticks[1]) - defined(ticks[0]);

@@ -64,6 +64,7 @@ describe("createDashboardButton", () => {
   });
 
   test("clicking button calls storage.setDashboardData and messaging.sendMessage", async () => {
+    expect.hasAssertions();
     const table = createKotTable();
     const storage = createMockStorage();
     const messaging = createMockMessaging();
@@ -80,6 +81,7 @@ describe("createDashboardButton", () => {
 
   // #15 の回帰テスト: スケジュールあり・実績なしの行(未来の平日)でクラッシュしていた
   test("clicking button calls setDashboardData even when a row has schedule text and no actual work", async () => {
+    expect.hasAssertions();
     const table = createKotTableWithRows([
       { WORK_DAY: "07/10", WORK_DAY_TYPE: "平日", SCHEDULE: "複数回休憩" },
     ]);
@@ -97,6 +99,7 @@ describe("createDashboardButton", () => {
 
   // 自動保存が書いた基準外労働時間を、ボタンからの保存で null に戻さない (issue #44)
   test("clicking button saves the statutory overtime of the flex summary table", async () => {
+    expect.hasAssertions();
     document.body.innerHTML = `
       <table>
         <thead><tr><th>基準内労働時間</th><th>基準外労働時間</th></tr></thead>

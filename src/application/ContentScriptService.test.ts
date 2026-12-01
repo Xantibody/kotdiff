@@ -427,6 +427,7 @@ describe("ContentScriptService", () => {
     });
 
     test("re-injects diff column when KOT replaces the table", async () => {
+      expect.hasAssertions();
       const wrapper = document.createElement("div");
       wrapper.classList.add("htBlock-adjastableTableF_inner");
       const table = createKotTable();
@@ -457,6 +458,7 @@ describe("ContentScriptService", () => {
     });
 
     test("does not re-inject when the new table already has a diff header", async () => {
+      expect.hasAssertions();
       const wrapper = document.createElement("div");
       wrapper.classList.add("htBlock-adjastableTableF_inner");
       const table = createKotTable();

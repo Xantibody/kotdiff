@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { defined } from "../../../test-utils";
 import { chromeStorageAdapter, onDashboardDataChanged } from "./ChromeStorageAdapter";
 
@@ -16,11 +16,8 @@ const mockChrome = {
 vi.stubGlobal("chrome", mockChrome);
 
 describe("ChromeStorageAdapter", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   test("getDashboardData returns stored data", async () => {
+    expect.hasAssertions();
     const data = { rows: [], leaveBalances: [], generatedAt: "2024-01-01T00:00:00.000Z" };
     mockGet.mockResolvedValue({ kotdiff_dashboard_data: data });
     await expect(chromeStorageAdapter.getDashboardData()).resolves.toStrictEqual(data);
@@ -28,11 +25,13 @@ describe("ChromeStorageAdapter", () => {
   });
 
   test("getDashboardData returns null when not set", async () => {
+    expect.hasAssertions();
     mockGet.mockResolvedValue({});
     await expect(chromeStorageAdapter.getDashboardData()).resolves.toBeNull();
   });
 
   test("setDashboardData calls chrome.storage.local.set", async () => {
+    expect.hasAssertions();
     const data = { rows: [], leaveBalances: [], generatedAt: "2024-01-01T00:00:00.000Z" };
     mockSet.mockResolvedValue(undefined);
     await chromeStorageAdapter.setDashboardData(data);

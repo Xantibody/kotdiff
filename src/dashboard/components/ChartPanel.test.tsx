@@ -69,6 +69,7 @@ describe("ChartPanel", () => {
   });
 
   test("switches to daily hours chart when button clicked", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<ChartPanel summary={makeSummary()} />);
 
@@ -78,6 +79,7 @@ describe("ChartPanel", () => {
   });
 
   test("switches to overtime gauge when button clicked", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<ChartPanel summary={makeSummary({ totalOvertime: 10 })} />);
 
@@ -90,6 +92,7 @@ describe("ChartPanel", () => {
   });
 
   test("switches to leave balance chart when button clicked", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     const summary = makeSummary({
       leaveBalances: [{ label: "有給", used: 3, remaining: 7 }],
@@ -102,6 +105,7 @@ describe("ChartPanel", () => {
   });
 
   test("switches to weekday avg chart when button clicked", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<ChartPanel summary={makeSummary()} />);
 
@@ -112,6 +116,7 @@ describe("ChartPanel", () => {
   });
 
   test("switches to work range chart when button clicked", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<ChartPanel summary={makeSummary()} />);
 

@@ -79,6 +79,7 @@ describe("OvertimeGauge", () => {
   });
 
   test("progress arc stays within the viewBox for low overtime", () => {
+    expect.hasAssertions();
     // 4.5h = 上限45hの10%。短い進捗弧はゲージ始点付近にあり、
     // 描画領域の外にクリップされてはならない(issue #16)
     const { container } = render(<OvertimeGauge totalOvertime={4.5} />);
@@ -93,6 +94,7 @@ describe("OvertimeGauge", () => {
   });
 
   test("all arc endpoints stay within the viewBox", () => {
+    expect.hasAssertions();
     const { container } = render(<OvertimeGauge totalOvertime={45} />);
     const { width, height } = getViewBox(defined(container.querySelector("svg")));
     const paths = container.querySelectorAll("path");

@@ -59,6 +59,7 @@ describe("WeekdayAvgChart", () => {
   });
 
   test("all bars fit within the viewBox when leading weekdays have no data", () => {
+    expect.hasAssertions();
     // 水木金のみデータあり。棒は元の曜日 index ではなく描画順で配置しないと
     // viewBox(W=700)からはみ出す。
     const rows = [

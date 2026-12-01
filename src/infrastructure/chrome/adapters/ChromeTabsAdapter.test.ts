@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { chromeTabsAdapter } from "./ChromeTabsAdapter";
 
 const mockCreate = vi.fn<(props: chrome.tabs.CreateProperties) => Promise<unknown>>();
@@ -12,17 +12,15 @@ const mockChrome = {
 vi.stubGlobal("chrome", mockChrome);
 
 describe("ChromeTabsAdapter", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   test("openTab calls chrome.tabs.create with url", async () => {
+    expect.hasAssertions();
     mockCreate.mockResolvedValue(undefined);
     await chromeTabsAdapter.openTab("https://example.com");
     expect(mockCreate).toHaveBeenCalledWith({ url: "https://example.com" });
   });
 
   test("sendToTab calls chrome.tabs.sendMessage with tabId and message", async () => {
+    expect.hasAssertions();
     mockSendMessage.mockResolvedValue(undefined);
     const message = { type: "kotdiff-open-dashboard" } as const;
     await chromeTabsAdapter.sendToTab(42, message);
@@ -30,12 +28,14 @@ describe("ChromeTabsAdapter", () => {
   });
 
   test("sendToTab passes arbitrary message payload", async () => {
+    expect.hasAssertions();
     mockSendMessage.mockResolvedValue(undefined);
     await chromeTabsAdapter.sendToTab(1, { type: "kotdiff-open-dashboard" });
     expect(mockSendMessage).toHaveBeenCalledWith(1, { type: "kotdiff-open-dashboard" });
   });
 
   test("queryByUrl returns array of tab IDs matching the URL", async () => {
+    expect.hasAssertions();
     mockQuery.mockResolvedValue([{ id: 10 }, { id: 20 }]);
     const result = await chromeTabsAdapter.queryByUrl("https://example.com/*");
     expect(mockQuery).toHaveBeenCalledWith({ url: "https://example.com/*" });
@@ -43,18 +43,21 @@ describe("ChromeTabsAdapter", () => {
   });
 
   test("queryByUrl returns empty array when no tabs match", async () => {
+    expect.hasAssertions();
     mockQuery.mockResolvedValue([]);
     const result = await chromeTabsAdapter.queryByUrl("https://example.com/*");
     expect(result).toStrictEqual([]);
   });
 
   test("queryByUrl filters out tabs with undefined id", async () => {
+    expect.hasAssertions();
     mockQuery.mockResolvedValue([{ id: 5 }, { id: undefined }, { id: 15 }]);
     const result = await chromeTabsAdapter.queryByUrl("https://example.com/*");
     expect(result).toStrictEqual([5, 15]);
   });
 
   test("activateTab calls chrome.tabs.update with active: true", async () => {
+    expect.hasAssertions();
     mockUpdate.mockResolvedValue(undefined);
     await chromeTabsAdapter.activateTab(99);
     expect(mockUpdate).toHaveBeenCalledWith(99, { active: true });

@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 
 import { defined } from "../../../test-utils";
 import { chromeContextMenusAdapter } from "./ChromeContextMenusAdapter";
@@ -25,10 +25,6 @@ const mockChrome = {
 vi.stubGlobal("chrome", mockChrome);
 
 describe("ChromeContextMenusAdapter", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   test("create delegates to chrome.contextMenus.create with full props", () => {
     chromeContextMenusAdapter.create({
       id: "kotdiff-dashboard",

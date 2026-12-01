@@ -49,6 +49,7 @@ describe("App", () => {
   });
 
   test("renders loading/no-data state when chrome storage returns nothing", async () => {
+    expect.hasAssertions();
     storageGet.mockResolvedValue({});
 
     render(<App />);
@@ -63,6 +64,7 @@ describe("App", () => {
   });
 
   test("renders dashboard heading when data is available", async () => {
+    expect.hasAssertions();
     storageGet.mockResolvedValue({
       kotdiff_dashboard_data: mockDashboardData,
     });
@@ -75,6 +77,7 @@ describe("App", () => {
   });
 
   test("renders generatedAt timestamp when data is available", async () => {
+    expect.hasAssertions();
     storageGet.mockResolvedValue({
       kotdiff_dashboard_data: mockDashboardData,
     });
@@ -89,6 +92,7 @@ describe("App", () => {
   });
 
   test("renders summary cards section when data is available", async () => {
+    expect.hasAssertions();
     storageGet.mockResolvedValue({
       kotdiff_dashboard_data: mockDashboardData,
     });
@@ -102,6 +106,7 @@ describe("App", () => {
   });
 
   test("storage の変更を購読してダッシュボードを最新化する (issue #29)", async () => {
+    expect.hasAssertions();
     storageGet.mockResolvedValue({
       kotdiff_dashboard_data: mockDashboardData,
     });
@@ -123,6 +128,7 @@ describe("App", () => {
   });
 
   test("アンマウント時に storage リスナーを解除する", async () => {
+    expect.hasAssertions();
     storageGet.mockResolvedValue({
       kotdiff_dashboard_data: mockDashboardData,
     });
