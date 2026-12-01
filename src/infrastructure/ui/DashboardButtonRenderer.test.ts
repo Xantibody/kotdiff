@@ -6,16 +6,18 @@ import type { MessagingPort } from "../chrome/ports/MessagingPort";
 
 function createMockStorage(): StoragePort {
   return {
-    getDashboardData: vi.fn().mockResolvedValue(null),
-    setDashboardData: vi.fn().mockResolvedValue(undefined),
+    getDashboardData: vi.fn<StoragePort["getDashboardData"]>().mockResolvedValue(null),
+    setDashboardData: vi.fn<StoragePort["setDashboardData"]>().mockResolvedValue(undefined),
   };
 }
 
 function createMockMessaging(): MessagingPort {
   return {
-    onMessage: vi.fn(),
-    sendMessage: vi.fn().mockResolvedValue(undefined),
-    getExtensionUrl: vi.fn().mockReturnValue("chrome-extension://id/dashboard.html"),
+    onMessage: vi.fn<MessagingPort["onMessage"]>(),
+    sendMessage: vi.fn<MessagingPort["sendMessage"]>().mockResolvedValue(undefined),
+    getExtensionUrl: vi
+      .fn<MessagingPort["getExtensionUrl"]>()
+      .mockReturnValue("chrome-extension://id/dashboard.html"),
   };
 }
 

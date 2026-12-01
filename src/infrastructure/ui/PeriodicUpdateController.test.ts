@@ -46,8 +46,8 @@ describe("PeriodicUpdateController", () => {
 
   test("cleanup: removal callback calls stopTimer and stopObserver", () => {
     const mockPort = createMockTimerPort();
-    const stopTimerSpy = vi.fn();
-    const stopObserverSpy = vi.fn();
+    const stopTimerSpy = vi.fn<() => void>();
+    const stopObserverSpy = vi.fn<() => void>();
     let capturedRemoval: (() => void) | undefined;
 
     vi.spyOn(mockPort, "setInterval").mockReturnValue(stopTimerSpy);

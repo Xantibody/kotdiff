@@ -3,9 +3,10 @@ import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
 import { defined } from "../../../test-utils";
 import { chromeMessagingAdapter } from "./ChromeMessagingAdapter";
 
-const mockAddListener = vi.fn();
-const mockSendMessage = vi.fn();
-const mockGetURL = vi.fn();
+const mockAddListener =
+  vi.fn<(listener: (message: unknown, sender: chrome.runtime.MessageSender) => void) => void>();
+const mockSendMessage = vi.fn<(message: unknown) => Promise<unknown>>();
+const mockGetURL = vi.fn<typeof chrome.runtime.getURL>();
 const mockChrome = {
   runtime: {
     onMessage: { addListener: mockAddListener },
@@ -22,7 +23,7 @@ describe("ChromeMessagingAdapter", () => {
   });
 
   test("onMessage registers listener and delegates messages", () => {
-    const handler = vi.fn();
+    const handler = vi.fn<Parameters<typeof chromeMessagingAdapter.onMessage>[0]>();
     chromeMessagingAdapter.onMessage(handler);
     expect(mockAddListener).toHaveBeenCalledTimes(1);
 
@@ -33,7 +34,7 @@ describe("ChromeMessagingAdapter", () => {
   });
 
   test("onMessage processes message from same extension ID", () => {
-    const handler = vi.fn();
+    const handler = vi.fn<Parameters<typeof chromeMessagingAdapter.onMessage>[0]>();
     chromeMessagingAdapter.onMessage(handler);
 
     const registeredListener = defined(mockAddListener.mock.calls[0]?.[0]);
@@ -43,7 +44,7 @@ describe("ChromeMessagingAdapter", () => {
   });
 
   test("onMessage ignores message from different sender ID", () => {
-    const handler = vi.fn();
+    const handler = vi.fn<Parameters<typeof chromeMessagingAdapter.onMessage>[0]>();
     chromeMessagingAdapter.onMessage(handler);
 
     const registeredListener = defined(mockAddListener.mock.calls[0]?.[0]);

@@ -1,10 +1,11 @@
 import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
 import { chromeTabsAdapter } from "./ChromeTabsAdapter";
 
-const mockCreate = vi.fn();
-const mockSendMessage = vi.fn();
-const mockQuery = vi.fn();
-const mockUpdate = vi.fn();
+const mockCreate = vi.fn<(props: chrome.tabs.CreateProperties) => Promise<unknown>>();
+const mockSendMessage = vi.fn<(tabId: number, message: unknown) => Promise<unknown>>();
+const mockQuery = vi.fn<(info: chrome.tabs.QueryInfo) => Promise<Pick<chrome.tabs.Tab, "id">[]>>();
+const mockUpdate =
+  vi.fn<(tabId: number, props: chrome.tabs.UpdateProperties) => Promise<unknown>>();
 const mockChrome = {
   tabs: { create: mockCreate, sendMessage: mockSendMessage, query: mockQuery, update: mockUpdate },
 };

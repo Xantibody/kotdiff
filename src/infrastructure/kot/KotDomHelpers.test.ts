@@ -231,23 +231,23 @@ describe("addColumnTooltips", () => {
   });
 });
 
-describe("detectCrossMidnightInProgressRow", () => {
-  function makeUncompleteRow(dateText: string): Element {
-    const row = makeInProgressRow({
-      start: "A\n10:13\n",
-      end: "",
-      allWork: "",
-      restStarts: "A\n11:48\nA\n20:13\n",
-      restEnds: "A\n12:41\nA\n23:24\n",
-    });
-    const dateTd = document.createElement("td");
-    dateTd.dataset.htSortIndex = "WORK_DAY";
-    dateTd.classList.add("specific-uncomplete");
-    dateTd.textContent = dateText;
-    row.append(dateTd);
-    return row;
-  }
+function makeUncompleteRow(dateText: string): Element {
+  const row = makeInProgressRow({
+    start: "A\n10:13\n",
+    end: "",
+    allWork: "",
+    restStarts: "A\n11:48\nA\n20:13\n",
+    restEnds: "A\n12:41\nA\n23:24\n",
+  });
+  const dateTd = document.createElement("td");
+  dateTd.dataset.htSortIndex = "WORK_DAY";
+  dateTd.classList.add("specific-uncomplete");
+  dateTd.textContent = dateText;
+  row.append(dateTd);
+  return row;
+}
 
+describe("detectCrossMidnightInProgressRow", () => {
   // KOT の日付は JST 基準のため、テストは JST の瞬間を UTC 文字列で表しタイムゾーン非依存にする
   const jst0703_0008 = new Date("2026-07-02T15:08:00Z"); // JST 2026-07-03 00:08
 
@@ -284,22 +284,22 @@ describe("detectCrossMidnightInProgressRow", () => {
   });
 });
 
-describe("detectSameDayInProgressRow", () => {
-  function makeDatedInProgressRow(dateText: string): Element {
-    const row = makeInProgressRow({
-      start: "A\n09:00\n",
-      end: "",
-      allWork: "",
-      restStarts: "",
-      restEnds: "",
-    });
-    const dateTd = document.createElement("td");
-    dateTd.dataset.htSortIndex = "WORK_DAY";
-    dateTd.textContent = dateText;
-    row.append(dateTd);
-    return row;
-  }
+function makeDatedInProgressRow(dateText: string): Element {
+  const row = makeInProgressRow({
+    start: "A\n09:00\n",
+    end: "",
+    allWork: "",
+    restStarts: "",
+    restEnds: "",
+  });
+  const dateTd = document.createElement("td");
+  dateTd.dataset.htSortIndex = "WORK_DAY";
+  dateTd.textContent = dateText;
+  row.append(dateTd);
+  return row;
+}
 
+describe("detectSameDayInProgressRow", () => {
   // KOT の日付は JST 基準のため、テストは JST の瞬間を UTC 文字列で表しタイムゾーン非依存にする
   const jst0707_1400 = new Date("2026-07-07T05:00:00Z"); // JST 2026-07-07 14:00
 

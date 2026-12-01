@@ -11,7 +11,7 @@ describe("BrowserTimerAdapter", () => {
     });
 
     test("calls callback after specified interval", () => {
-      const callback = vi.fn();
+      const callback = vi.fn<() => void>();
       browserTimerAdapter.setInterval(callback, 1000);
       expect(callback).not.toHaveBeenCalled();
       vi.advanceTimersByTime(1000);
@@ -21,7 +21,7 @@ describe("BrowserTimerAdapter", () => {
     });
 
     test("cleanup function cancels the interval", () => {
-      const callback = vi.fn();
+      const callback = vi.fn<() => void>();
       const cleanup = browserTimerAdapter.setInterval(callback, 1000);
       vi.advanceTimersByTime(1000);
       expect(callback).toHaveBeenCalledTimes(1);
@@ -39,7 +39,7 @@ describe("BrowserTimerAdapter", () => {
     test("calls onRemoved when element is removed from DOM", async () => {
       const element = document.createElement("div");
       document.body.append(element);
-      const onRemoved = vi.fn();
+      const onRemoved = vi.fn<() => void>();
       browserTimerAdapter.observeRemoval(element, onRemoved);
       // Remove the element — MutationObserver fires asynchronously
       element.remove();
@@ -53,7 +53,7 @@ describe("BrowserTimerAdapter", () => {
     test("cleanup function disconnects observer", () => {
       const element = document.createElement("div");
       document.body.append(element);
-      const onRemoved = vi.fn();
+      const onRemoved = vi.fn<() => void>();
       const cleanup = browserTimerAdapter.observeRemoval(element, onRemoved);
       cleanup();
       element.remove();

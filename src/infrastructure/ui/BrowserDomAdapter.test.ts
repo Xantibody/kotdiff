@@ -52,7 +52,7 @@ describe("browserDomAdapter", () => {
       el.classList.add("existing-table");
       document.body.append(el);
 
-      const onFound = vi.fn();
+      const onFound = vi.fn<(el: Element) => void>();
       browserDomAdapter.waitForElement(".existing-table", onFound);
 
       // Trigger the MutationObserver by mutating the DOM
@@ -65,15 +65,15 @@ describe("browserDomAdapter", () => {
     });
 
     test("does not call onFound when element never appears", () => {
-      const onFound = vi.fn();
+      const onFound = vi.fn<(el: Element) => void>();
       browserDomAdapter.waitForElement(".never-appears", onFound);
       expect(onFound).not.toHaveBeenCalled();
     });
 
     test("calls onTimeout and stops observing when element does not appear within the default 30s", async () => {
       vi.useFakeTimers();
-      const onFound = vi.fn();
-      const onTimeout = vi.fn();
+      const onFound = vi.fn<(el: Element) => void>();
+      const onTimeout = vi.fn<() => void>();
       browserDomAdapter.waitForElement(".never-appears", onFound, { onTimeout });
 
       vi.advanceTimersByTime(29_999);
@@ -94,8 +94,11 @@ describe("browserDomAdapter", () => {
 
     test("respects a custom timeoutMs", () => {
       vi.useFakeTimers();
-      const onTimeout = vi.fn();
-      browserDomAdapter.waitForElement(".never-appears", vi.fn(), { timeoutMs: 5000, onTimeout });
+      const onTimeout = vi.fn<() => void>();
+      browserDomAdapter.waitForElement(".never-appears", vi.fn<(el: Element) => void>(), {
+        timeoutMs: 5000,
+        onTimeout,
+      });
 
       vi.advanceTimersByTime(5000);
       expect(onTimeout).toHaveBeenCalledTimes(1);
@@ -104,8 +107,8 @@ describe("browserDomAdapter", () => {
 
     test("does not call onTimeout after the element was found", async () => {
       vi.useFakeTimers();
-      const onFound = vi.fn();
-      const onTimeout = vi.fn();
+      const onFound = vi.fn<(el: Element) => void>();
+      const onTimeout = vi.fn<() => void>();
       browserDomAdapter.waitForElement(".appears-later", onFound, { onTimeout });
 
       const el = document.createElement("table");
@@ -122,7 +125,7 @@ describe("browserDomAdapter", () => {
 
   describe("reload", () => {
     test("calls location.reload()", () => {
-      const reloadMock = vi.fn();
+      const reloadMock = vi.fn<() => void>();
       Object.defineProperty(globalThis, "location", {
         value: { reload: reloadMock },
         writable: true,

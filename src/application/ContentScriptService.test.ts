@@ -9,8 +9,8 @@ import type { DomReadyPort } from "../infrastructure/ui/ports/DomReadyPort";
 
 function createMockTimer(): TimerPort {
   return {
-    setInterval: vi.fn().mockReturnValue(() => {}),
-    observeRemoval: vi.fn().mockReturnValue(() => {}),
+    setInterval: vi.fn<TimerPort["setInterval"]>().mockReturnValue(() => {}),
+    observeRemoval: vi.fn<TimerPort["observeRemoval"]>().mockReturnValue(() => {}),
   };
 }
 
@@ -19,17 +19,19 @@ function createMockTimer(): TimerPort {
 function createRemovalFiringTimer(): { timer: TimerPort; fireRemovals: () => void } {
   const watched: { el: Element; onRemoved: () => void }[] = [];
   const timer: TimerPort = {
-    setInterval: vi.fn().mockReturnValue(() => {}),
-    observeRemoval: vi.fn().mockImplementation((el: Element, onRemoved: () => void) => {
-      const entry = { el, onRemoved };
-      watched.push(entry);
-      return () => {
-        const i = watched.indexOf(entry);
-        if (i !== -1) {
-          watched.splice(i, 1);
-        }
-      };
-    }),
+    setInterval: vi.fn<TimerPort["setInterval"]>().mockReturnValue(() => {}),
+    observeRemoval: vi
+      .fn<TimerPort["observeRemoval"]>()
+      .mockImplementation((el: Element, onRemoved: () => void) => {
+        const entry = { el, onRemoved };
+        watched.push(entry);
+        return () => {
+          const i = watched.indexOf(entry);
+          if (i !== -1) {
+            watched.splice(i, 1);
+          }
+        };
+      }),
   };
   return {
     timer,
@@ -46,30 +48,28 @@ function createRemovalFiringTimer(): { timer: TimerPort; fireRemovals: () => voi
 
 function createMockDom(): DomReadyPort {
   return {
-    querySelector: vi.fn().mockReturnValue(null),
-    querySelectorAll: vi.fn().mockReturnValue([]),
-    createElement: vi
-      .fn()
-      .mockImplementation(<const K extends keyof HTMLElementTagNameMap>(tag: K) =>
-        document.createElement(tag),
-      ),
-    waitForElement: vi.fn(),
-    reload: vi.fn(),
+    querySelector: vi.fn<DomReadyPort["querySelector"]>().mockReturnValue(null),
+    querySelectorAll: vi.fn<DomReadyPort["querySelectorAll"]>().mockReturnValue([]),
+    createElement: (tag) => document.createElement(tag),
+    waitForElement: vi.fn<DomReadyPort["waitForElement"]>(),
+    reload: vi.fn<DomReadyPort["reload"]>(),
   };
 }
 
 function createMockStorage(): StoragePort {
   return {
-    getDashboardData: vi.fn().mockResolvedValue(null),
-    setDashboardData: vi.fn().mockResolvedValue(undefined),
+    getDashboardData: vi.fn<StoragePort["getDashboardData"]>().mockResolvedValue(null),
+    setDashboardData: vi.fn<StoragePort["setDashboardData"]>().mockResolvedValue(undefined),
   };
 }
 
 function createMockMessaging(): MessagingPort {
   return {
-    onMessage: vi.fn(),
-    sendMessage: vi.fn().mockResolvedValue(undefined),
-    getExtensionUrl: vi.fn().mockReturnValue("chrome-extension://id/dashboard.html"),
+    onMessage: vi.fn<MessagingPort["onMessage"]>(),
+    sendMessage: vi.fn<MessagingPort["sendMessage"]>().mockResolvedValue(undefined),
+    getExtensionUrl: vi
+      .fn<MessagingPort["getExtensionUrl"]>()
+      .mockReturnValue("chrome-extension://id/dashboard.html"),
   };
 }
 

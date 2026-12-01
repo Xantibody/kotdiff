@@ -23,38 +23,40 @@ const EXPECTED_KOT_URL_PATTERN = "*://*.kingoftime.jp/*";
 
 function createMockStorage(): StoragePort {
   return {
-    getDashboardData: vi.fn().mockResolvedValue(null),
-    setDashboardData: vi.fn().mockResolvedValue(undefined),
+    getDashboardData: vi.fn<StoragePort["getDashboardData"]>().mockResolvedValue(null),
+    setDashboardData: vi.fn<StoragePort["setDashboardData"]>().mockResolvedValue(undefined),
   };
 }
 
 function createMockAction(): ActionPort {
   return {
-    onClicked: vi.fn(),
+    onClicked: vi.fn<ActionPort["onClicked"]>(),
   };
 }
 
 function createMockTabs(): TabsPort {
   return {
-    openTab: vi.fn().mockResolvedValue(undefined),
-    sendToTab: vi.fn().mockResolvedValue(undefined),
-    queryByUrl: vi.fn().mockResolvedValue([]),
-    activateTab: vi.fn().mockResolvedValue(undefined),
+    openTab: vi.fn<TabsPort["openTab"]>().mockResolvedValue(undefined),
+    sendToTab: vi.fn<TabsPort["sendToTab"]>().mockResolvedValue(undefined),
+    queryByUrl: vi.fn<TabsPort["queryByUrl"]>().mockResolvedValue([]),
+    activateTab: vi.fn<TabsPort["activateTab"]>().mockResolvedValue(undefined),
   };
 }
 
 function createMockMessaging(): MessagingPort {
   return {
-    onMessage: vi.fn(),
-    sendMessage: vi.fn().mockResolvedValue(undefined),
-    getExtensionUrl: vi.fn().mockReturnValue("chrome-extension://id/dashboard.html"),
+    onMessage: vi.fn<MessagingPort["onMessage"]>(),
+    sendMessage: vi.fn<MessagingPort["sendMessage"]>().mockResolvedValue(undefined),
+    getExtensionUrl: vi
+      .fn<MessagingPort["getExtensionUrl"]>()
+      .mockReturnValue("chrome-extension://id/dashboard.html"),
   };
 }
 
 function createMockContextMenus(): ContextMenusPort {
   return {
-    create: vi.fn(),
-    onClicked: vi.fn(),
+    create: vi.fn<ContextMenusPort["create"]>(),
+    onClicked: vi.fn<ContextMenusPort["onClicked"]>(),
   };
 }
 

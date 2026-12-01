@@ -2,6 +2,9 @@ import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
 import { render, screen, waitFor } from "@testing-library/react";
 import { App } from "./App";
 import type { DashboardData } from "../types";
+import { defined } from "../test-utils";
+
+type ChangeListener = (changes: Record<string, { newValue?: unknown }>, areaName: string) => void;
 
 const mockDashboardData: DashboardData = {
   generatedAt: "2026-03-18T09:00:00.000Z",
@@ -26,10 +29,10 @@ const mockDashboardData: DashboardData = {
   ],
 };
 
-const storageGet = vi.fn();
-const storageSet = vi.fn();
-const onChangedAddListener = vi.fn();
-const onChangedRemoveListener = vi.fn();
+const storageGet = vi.fn<(key: string) => Promise<Record<string, unknown>>>();
+const storageSet = vi.fn<(items: Record<string, unknown>) => Promise<void>>();
+const onChangedAddListener = vi.fn<(listener: ChangeListener) => void>();
+const onChangedRemoveListener = vi.fn<(listener: ChangeListener) => void>();
 
 describe("App", () => {
   beforeEach(() => {
@@ -108,11 +111,7 @@ describe("App", () => {
       expect(screen.getByText("KotDiff Dashboard")).toBeInTheDocument();
     });
 
-    const listener = onChangedAddListener.mock.calls[0]?.[0] as (
-      changes: Record<string, { newValue?: unknown }>,
-      areaName: string,
-    ) => void;
-    expect(listener).toBeDefined();
+    const listener = defined(onChangedAddListener.mock.calls[0]?.[0]);
 
     const updated = { ...mockDashboardData, generatedAt: "2026-03-19T10:00:00.000Z" };
     listener({ kotdiff_dashboard_data: { newValue: updated } }, "local");
@@ -133,7 +132,7 @@ describe("App", () => {
       expect(onChangedAddListener).toHaveBeenCalledTimes(1);
     });
 
-    const registered = onChangedAddListener.mock.calls[0]?.[0] as unknown;
+    const registered = defined(onChangedAddListener.mock.calls[0]?.[0]);
     unmount();
     expect(onChangedRemoveListener).toHaveBeenCalledWith(registered);
   });
