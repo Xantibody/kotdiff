@@ -5,7 +5,7 @@ import { parseTimeRecord } from "../../../domain/value-objects/TimeRecord";
 import { linearScale } from "../../lib/svg";
 
 interface WorkRangeChartProps {
-  rows: readonly DailyRowSummary[];
+  readonly rows: readonly DailyRowSummary[];
 }
 
 const W = 700;
@@ -23,12 +23,31 @@ function fmtTime(h: number): string {
   return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
 }
 
-type TooltipState = { cx: number; cy: number; date: string; start: number; end: number } | null;
+type TooltipState = {
+  readonly cx: number;
+  readonly cy: number;
+  readonly date: string;
+  readonly start: number;
+  readonly end: number;
+} | null;
+
+interface Break {
+  readonly start: number;
+  readonly end: number;
+}
+
+interface Item {
+  readonly index: number;
+  readonly start: number;
+  readonly end: number;
+  readonly breaks: readonly Break[];
+  readonly date: string;
+}
 
 function layoutWorkRange(rows: readonly DailyRowSummary[]) {
   const items = rows
     .filter((r) => r.type === "worked" && r.startTime !== null && r.endTime !== null)
-    .flatMap((r, i) => {
+    .flatMap((r, i): Item[] => {
       if (r.startTime === null || r.endTime === null) {
         return [];
       }
@@ -41,7 +60,7 @@ function layoutWorkRange(rows: readonly DailyRowSummary[]) {
       if (end <= start) {
         end += 24;
       }
-      const breaks: { start: number; end: number }[] = [];
+      const breaks: Break[] = [];
       const pairCount = Math.min(r.breakStarts.length, r.breakEnds.length);
       for (let j = 0; j < pairCount; j++) {
         const bs = parseTimeRecord(r.breakStarts[j] ?? "");
@@ -139,7 +158,11 @@ export function WorkRangeChart({ rows }: WorkRangeChartProps): ReactElement {
         const y1 = yScale(item.start);
         const y2 = yScale(item.end);
 
-        const segments: { y: number; h: number; type: "work" | "break" }[] = [];
+        const segments: {
+          readonly y: number;
+          readonly h: number;
+          readonly type: "work" | "break";
+        }[] = [];
         let cursor = item.start;
         const sortedBreaks = item.breaks.toSorted((a, b) => a.start - b.start);
 

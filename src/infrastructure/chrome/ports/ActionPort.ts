@@ -1,3 +1,3 @@
 export interface ActionPort {
-  onClicked: (handler: (tabId: number) => void) => void;
+  readonly onClicked: (handler: (tabId: number) => void) => void;
 }

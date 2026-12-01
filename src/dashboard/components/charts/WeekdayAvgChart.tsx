@@ -5,7 +5,7 @@ import { generateTicks, linearScale } from "../../lib/svg";
 import { extractWeekday } from "../../lib/chart-calculations";
 
 interface WeekdayAvgChartProps {
-  rows: readonly DailyRowSummary[];
+  readonly rows: readonly DailyRowSummary[];
 }
 
 const W = 700;
@@ -13,6 +13,12 @@ const H = 300;
 const PAD = { top: 20, right: 30, bottom: 40, left: 50 };
 
 const WEEKDAY_LABELS = ["月", "火", "水", "木", "金"];
+
+interface Bar {
+  readonly label: string;
+  readonly avg: number;
+  readonly count: number;
+}
 
 export function WeekdayAvgChart({ rows }: WeekdayAvgChartProps): ReactElement {
   const buckets = new Map<string, number[]>();
@@ -33,7 +39,7 @@ export function WeekdayAvgChart({ rows }: WeekdayAvgChartProps): ReactElement {
     }
   }
 
-  const bars = WEEKDAY_LABELS.map((label) => {
+  const bars = WEEKDAY_LABELS.map((label): Bar => {
     const vals = buckets.get(label) ?? [];
     const avg = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
     const count = vals.length;

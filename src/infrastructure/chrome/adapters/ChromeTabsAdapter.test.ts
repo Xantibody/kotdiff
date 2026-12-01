@@ -3,11 +3,11 @@ import { chromeTabsAdapter } from "./ChromeTabsAdapter";
 
 vi.setConfig({ testTimeout: 5000 });
 
-const mockCreate = vi.fn<(props: chrome.tabs.CreateProperties) => Promise<unknown>>();
+const mockCreate = vi.fn<(props: Readonly<chrome.tabs.CreateProperties>) => Promise<unknown>>();
 const mockSendMessage = vi.fn<(tabId: number, message: unknown) => Promise<unknown>>();
 const mockQuery = vi.fn<(info: chrome.tabs.QueryInfo) => Promise<Pick<chrome.tabs.Tab, "id">[]>>();
 const mockUpdate =
-  vi.fn<(tabId: number, props: chrome.tabs.UpdateProperties) => Promise<unknown>>();
+  vi.fn<(tabId: number, props: Readonly<chrome.tabs.UpdateProperties>) => Promise<unknown>>();
 const mockChrome = {
   tabs: { create: mockCreate, sendMessage: mockSendMessage, query: mockQuery, update: mockUpdate },
 };

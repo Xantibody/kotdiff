@@ -1,12 +1,12 @@
 import { parseTimeRecord } from "../../domain/value-objects/TimeRecord";
 
 export interface TimelineSegment {
-  type: "work" | "break";
-  startHour: number;
-  endHour: number;
-  startLabel: string;
-  endLabel: string;
-  durationLabel: string;
+  readonly type: "work" | "break";
+  readonly startHour: number;
+  readonly endHour: number;
+  readonly startLabel: string;
+  readonly endLabel: string;
+  readonly durationLabel: string;
 }
 
 function hoursToLabel(h: number): string {
@@ -40,7 +40,7 @@ export function buildTimelineSegments(
 
   const adjustedEnd = end <= start ? end + 24 : end;
 
-  const breaks: { start: number; end: number }[] = [];
+  const breaks: { readonly start: number; readonly end: number }[] = [];
   const pairCount = Math.min(breakStarts.length, breakEnds.length);
   for (let i = 0; i < pairCount; i++) {
     const bs = parseTimeRecord(breakStarts[i] ?? "");

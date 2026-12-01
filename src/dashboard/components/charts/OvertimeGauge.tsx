@@ -4,7 +4,7 @@ import { formatHM } from "../../../domain/value-objects/WorkDuration";
 import { describeArc } from "../../lib/chart-calculations";
 
 interface OvertimeGaugeProps {
-  totalOvertime: number;
+  readonly totalOvertime: number;
 }
 
 const SIZE = 240;

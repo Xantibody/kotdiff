@@ -8,7 +8,7 @@ vi.setConfig({ testTimeout: 5000 });
 async function readManifestMatches(filename: string): Promise<string[]> {
   const manifestPath = `${import.meta.dirname}/../../../${filename}`;
   const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as {
-    content_scripts: { matches: string[] }[];
+    readonly content_scripts: readonly { readonly matches: readonly string[] }[];
   };
   return manifest.content_scripts.flatMap((cs) => cs.matches);
 }

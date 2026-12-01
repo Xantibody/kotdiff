@@ -174,6 +174,45 @@ export default defineConfig({
           ],
         },
       ],
+      // 引数は読むだけにする。DOM の型は書き換えるのが役割 (セルに文字を入れる等) なので除く
+      "typescript/prefer-readonly-parameter-types": [
+        "error",
+        {
+          treatMethodsAsReadonly: true,
+          allow: [
+            {
+              from: "lib",
+              name: [
+                "Date",
+                "Document",
+                "Element",
+                "HTMLElement",
+                "HTMLTableElement",
+                "HTMLTableCellElement",
+                "HTMLTableRowElement",
+                "HTMLTableSectionElement",
+                "SVGSVGElement",
+              ],
+            },
+            // ui/ の部品が DOM 要素へ透過する React の属性型。style や children の中まで
+            // 書き換え可能な型で、こちらでは readonly にできない
+            {
+              from: "package",
+              package: "@types/react",
+              name: ["HTMLAttributes", "ThHTMLAttributes", "TdHTMLAttributes"],
+            },
+            // chrome API がリスナーに渡す型と、モックが受ける引数の型。入れ子の配列やオブジェクトまで
+            // 書き換え可能な型で、Readonly<> で包んでも浅くしか効かない
+            {
+              from: "package",
+              package: "@types/chrome",
+              name: ["Tab", "OnClickData", "MessageSender", "StorageChange", "QueryInfo"],
+            },
+            // cn が clsx へ渡す型。ClassValue[] と Record<string, any> を含む再帰型で、readonly にできない
+            { from: "package", package: "clsx", name: ["ClassValue"] },
+          ],
+        },
+      ],
       // describe の中でも test で書く
       "vitest/consistent-test-it": ["error", { fn: "test", withinDescribe: "test" }],
       // expect が一度も走らずに通るのは、非同期・ループ・コールバックの中に expect があるテストだけ
@@ -190,10 +229,6 @@ export default defineConfig({
       // prefer-importing-vitest-globals と正反対の規則で、両方は守れない。テストは vite-plus/test から
       // 明示 import する側を取る (globals: true は Testing Library の後片付けのためだけに使う)
       "vitest/no-importing-vitest-globals": "off",
-
-      // oxlint 1.47 → 1.94 (Vite+ 移行) で新たに違反が出た規則。既存コードで約 3,000 件あり、
-      // 一括で直すと差分が読めないため、採否を規則ごとに別の変更で決めるまで更新前の強さに留める
-      "typescript/prefer-readonly-parameter-types": "off",
     },
     overrides: [
       {

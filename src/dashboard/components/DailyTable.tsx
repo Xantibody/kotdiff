@@ -10,7 +10,7 @@ import { TimelineBar } from "./TimelineBar";
 import { BreakTooltip } from "./BreakTooltip";
 
 interface DailyTableProps {
-  rows: readonly DailyRowSummary[];
+  readonly rows: readonly DailyRowSummary[];
 }
 
 export function DailyTable({ rows }: DailyTableProps): ReactElement {

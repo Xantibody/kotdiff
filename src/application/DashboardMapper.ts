@@ -4,8 +4,8 @@ import type { DashboardData } from "../types";
 import { workDayToDashboardRow } from "../infrastructure/kot/WorkDayMapper";
 
 export function toStorageData(
-  days: WorkDay[],
-  leaveBalances: LeaveBalance[],
+  days: readonly WorkDay[],
+  leaveBalances: readonly LeaveBalance[],
   generatedAt: string,
   statutoryOvertime: number | null = null,
 ): DashboardData {

@@ -2,21 +2,24 @@ import { formatHM, formatDiff, isDiffNegative } from "../domain/value-objects/Wo
 import { DEFAULT_EXPECTED_HOURS, OVERTIME_LIMIT } from "../domain/constants";
 
 export interface Segment {
-  text: string;
-  bold?: boolean;
-  color?: string;
+  readonly text: string;
+  readonly bold?: boolean;
+  readonly color?: string;
 }
 
-export type BannerLine = Segment[];
+export type BannerLine = readonly Segment[];
 
 export interface BannerData {
-  remainingDays: number;
-  remainingRequired: number;
-  avgPerDay: number;
-  cumulativeDiff: number;
-  currentOvertime: number;
+  readonly remainingDays: number;
+  readonly remainingRequired: number;
+  readonly avgPerDay: number;
+  readonly cumulativeDiff: number;
+  readonly currentOvertime: number;
   // 勤務中のときの貯金±0 退勤目安 (issue #53)。targetLabel は表示用（例 "19:24"、日跨ぎは "7/3 4:40"）
-  clockOutTarget?: { readonly remainingHours: number; readonly targetLabel: string } | null;
+  readonly clockOutTarget?: {
+    readonly remainingHours: number;
+    readonly targetLabel: string;
+  } | null;
 }
 
 export function buildBannerLines(data: BannerData): BannerLine[] {

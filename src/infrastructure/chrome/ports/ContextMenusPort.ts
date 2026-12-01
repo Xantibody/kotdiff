@@ -1,17 +1,17 @@
 export interface ContextMenuCreateProps {
-  id: string;
-  title: string;
-  type?: "checkbox" | "normal" | "radio" | "separator";
-  contexts?: readonly chrome.contextMenus.ContextType[];
-  checked?: boolean;
+  readonly id: string;
+  readonly title: string;
+  readonly type?: "checkbox" | "normal" | "radio" | "separator";
+  readonly contexts?: readonly chrome.contextMenus.ContextType[];
+  readonly checked?: boolean;
 }
 
 export interface ContextMenuInfo {
-  menuItemId: string | number;
-  checked?: boolean;
+  readonly menuItemId: string | number;
+  readonly checked?: boolean;
 }
 
 export interface ContextMenusPort {
-  create: (props: ContextMenuCreateProps) => void;
-  onClicked: (handler: (info: ContextMenuInfo, tabId?: number) => void) => void;
+  readonly create: (props: ContextMenuCreateProps) => void;
+  readonly onClicked: (handler: (info: ContextMenuInfo, tabId?: number) => void) => void;
 }

@@ -7,9 +7,9 @@ import type { RawTableRow } from "./RawTableRow";
 vi.setConfig({ testTimeout: 5000 });
 
 function createRow(
-  data: Record<string, string>,
-  classes: Record<string, string[]> = {},
-  pCells: string[] = [],
+  data: Readonly<Record<string, string>>,
+  classes: Readonly<Record<string, readonly string[]>> = {},
+  pCells: readonly string[] = [],
 ): Element {
   const doc = document;
   const tr = doc.createElement("tr");

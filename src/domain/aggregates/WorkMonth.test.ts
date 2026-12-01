@@ -34,7 +34,7 @@ function makeDashboardRow(overrides: Partial<DashboardRow> = {}): DashboardRow {
 }
 
 function makeData(
-  rows: DashboardRow[],
+  rows: readonly DashboardRow[],
   leaveBalances: DashboardData["leaveBalances"] = [],
 ): DashboardData {
   return { rows, leaveBalances, generatedAt: "2026-03-16T00:00:00Z" };

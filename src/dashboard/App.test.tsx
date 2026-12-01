@@ -6,7 +6,10 @@ import { defined } from "../test-utils";
 
 vi.setConfig({ testTimeout: 5000 });
 
-type ChangeListener = (changes: Record<string, { newValue?: unknown }>, areaName: string) => void;
+type ChangeListener = (
+  changes: Readonly<Record<string, { readonly newValue?: unknown }>>,
+  areaName: string,
+) => void;
 
 const mockDashboardData: DashboardData = {
   generatedAt: "2026-03-18T09:00:00.000Z",
@@ -31,12 +34,12 @@ const mockDashboardData: DashboardData = {
   ],
 };
 
-function stubChrome(stored: Record<string, unknown>) {
+function stubChrome(stored: Readonly<Record<string, unknown>>) {
   const storageGet = vi
     .fn<(key: string) => Promise<Record<string, unknown>>>()
     .mockResolvedValue(stored);
   const storageSet = vi
-    .fn<(items: Record<string, unknown>) => Promise<void>>()
+    .fn<(items: Readonly<Record<string, unknown>>) => Promise<void>>()
     .mockResolvedValue(undefined);
   const onChangedAddListener = vi.fn<(listener: ChangeListener) => void>();
   const onChangedRemoveListener = vi.fn<(listener: ChangeListener) => void>();

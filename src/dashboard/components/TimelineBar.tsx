@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import type { TimelineSegment } from "../lib/timeline";
 
 interface TimelineBarProps {
-  segments: TimelineSegment[];
+  readonly segments: readonly TimelineSegment[];
 }
 
 export function TimelineBar({ segments }: TimelineBarProps): ReactElement {

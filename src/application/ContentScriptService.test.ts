@@ -76,23 +76,25 @@ function createMockMessaging(): MessagingPort {
   };
 }
 
-function createKotRow(cellOverrides: Record<string, string> = {}): HTMLTableRowElement {
+function createKotRow(cellOverrides: Readonly<Record<string, string>> = {}): HTMLTableRowElement {
   const tr = document.createElement("tr");
 
-  const cells: [string, string][] = (
-    [
-      ["WORK_DAY", "03/04"],
-      ["WORK_DAY_TYPE", "平日"],
-      ["SCHEDULE", ""],
-      ["FIXED_WORK_MINUTE", "8.00"],
-      ["ALL_WORK_MINUTE", "8.00"],
-      ["REST_MINUTE", "1.00"],
-      ["START_TIMERECORD", "09:00"],
-      ["END_TIMERECORD", "18:00"],
-      ["REST_START_TIMERECORD", ""],
-      ["REST_END_TIMERECORD", ""],
-    ] as [string, string][]
-  ).map(([sortIndex, text]) => [sortIndex, cellOverrides[sortIndex] ?? text]);
+  const defaultCells: readonly (readonly [string, string])[] = [
+    ["WORK_DAY", "03/04"],
+    ["WORK_DAY_TYPE", "平日"],
+    ["SCHEDULE", ""],
+    ["FIXED_WORK_MINUTE", "8.00"],
+    ["ALL_WORK_MINUTE", "8.00"],
+    ["REST_MINUTE", "1.00"],
+    ["START_TIMERECORD", "09:00"],
+    ["END_TIMERECORD", "18:00"],
+    ["REST_START_TIMERECORD", ""],
+    ["REST_END_TIMERECORD", ""],
+  ];
+  const cells = defaultCells.map(([sortIndex, text]): readonly [string, string] => [
+    sortIndex,
+    cellOverrides[sortIndex] ?? text,
+  ]);
 
   for (const [sortIndex, text] of cells) {
     const td = document.createElement("td");
@@ -113,7 +115,7 @@ function createKotRow(cellOverrides: Record<string, string> = {}): HTMLTableRowE
   return tr;
 }
 
-function createKotTable(cellOverrides: Record<string, string> = {}): HTMLTableElement {
+function createKotTable(cellOverrides: Readonly<Record<string, string>> = {}): HTMLTableElement {
   const table = document.createElement("table");
 
   // ヘッダ行付きの thead

@@ -22,11 +22,11 @@ export const browserDomAdapter: DomReadyPort = {
     options?: WaitForElementOptions,
   ): void {
     let timeoutId: ReturnType<typeof setTimeout> | undefined = undefined;
-    const observer = new MutationObserver((_mutations, obs) => {
+    const observer = new MutationObserver(() => {
       const el = document.querySelector(selector);
       if (el) {
         clearTimeout(timeoutId);
-        obs.disconnect();
+        observer.disconnect();
         onFound(el);
       }
     });

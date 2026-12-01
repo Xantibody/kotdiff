@@ -4,9 +4,12 @@ import { chromeStorageAdapter, onDashboardDataChanged } from "./ChromeStorageAda
 
 vi.setConfig({ testTimeout: 5000 });
 
-type ChangeListener = (changes: Record<string, { newValue?: unknown }>, areaName: string) => void;
+type ChangeListener = (
+  changes: Readonly<Record<string, { readonly newValue?: unknown }>>,
+  areaName: string,
+) => void;
 const mockGet = vi.fn<(key: string) => Promise<Record<string, unknown>>>();
-const mockSet = vi.fn<(items: Record<string, unknown>) => Promise<void>>();
+const mockSet = vi.fn<(items: Readonly<Record<string, unknown>>) => Promise<void>>();
 const mockAddListener = vi.fn<(listener: ChangeListener) => void>();
 const mockRemoveListener = vi.fn<(listener: ChangeListener) => void>();
 const mockChrome = {

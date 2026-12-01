@@ -5,17 +5,23 @@ import { formatHM } from "../../../domain/value-objects/WorkDuration";
 import { generateTicks, linearScale } from "../../lib/svg";
 
 interface DailyHoursChartProps {
-  rows: readonly DailyRowSummary[];
+  readonly rows: readonly DailyRowSummary[];
 }
 
 const W = 700;
 const H = 300;
 const PAD = { top: 20, right: 30, bottom: 40, left: 50 };
 
+interface Bar {
+  readonly index: number;
+  readonly actual: number;
+  readonly date: string;
+}
+
 export function DailyHoursChart({ rows }: DailyHoursChartProps): ReactElement {
   const bars = rows
     .filter((r): r is WorkedDailyRow => r.type === "worked" && !r.isWeekend)
-    .map((r, i) => ({ index: i, actual: r.actual, date: r.date }));
+    .map((r, i): Bar => ({ index: i, actual: r.actual, date: r.date }));
 
   if (bars.length === 0) {
     return <p className="text-center text-gray-400 py-8">データがありません</p>;

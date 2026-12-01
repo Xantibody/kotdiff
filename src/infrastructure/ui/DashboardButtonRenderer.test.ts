@@ -38,7 +38,7 @@ function createKotTable(): HTMLTableElement {
   return table;
 }
 
-function createKotRow(data: Record<string, string>): HTMLTableRowElement {
+function createKotRow(data: Readonly<Record<string, string>>): HTMLTableRowElement {
   const tr = document.createElement("tr");
   for (const [sortIndex, text] of Object.entries(data)) {
     const td = document.createElement("td");
@@ -49,7 +49,9 @@ function createKotRow(data: Record<string, string>): HTMLTableRowElement {
   return tr;
 }
 
-function createKotTableWithRows(rows: Record<string, string>[]): HTMLTableElement {
+function createKotTableWithRows(
+  rows: readonly Readonly<Record<string, string>>[],
+): HTMLTableElement {
   const table = createKotTable();
   const tbody = table.querySelector("tbody");
   for (const row of rows) {

@@ -24,7 +24,7 @@ export interface AccumulateResult {
   readonly inProgressEstimatedDiff: number | null;
 }
 
-export function accumulateRows(rows: RowInput[]): AccumulateResult {
+export function accumulateRows(rows: readonly RowInput[]): AccumulateResult {
   let totalWorkDays = 0;
   let workedDays = 0;
   let remainingDays = 0;

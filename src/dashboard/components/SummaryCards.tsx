@@ -8,7 +8,7 @@ import { Badge } from "./ui/badge";
 import { SemicircleProgress } from "./SemicircleProgress";
 
 interface SummaryCardsProps {
-  summary: DashboardSummary;
+  readonly summary: DashboardSummary;
 }
 
 export function SummaryCards({ summary }: SummaryCardsProps): ReactElement {

@@ -4,21 +4,27 @@ import { formatBreakPairs } from "../lib/utils";
 import { formatHM } from "../../domain/value-objects/WorkDuration";
 
 interface BreakTooltipProps {
-  breakTime: number | null;
+  readonly breakTime: number | null;
   // 想定休憩時間（労基法の必要休憩）。0 のときは表示しない
-  expectedBreak: number;
-  breakStarts: readonly string[];
-  breakEnds: readonly string[];
+  readonly expectedBreak: number;
+  readonly breakStarts: readonly string[];
+  readonly breakEnds: readonly string[];
 }
 
-function ExpectedBreak({ expectedBreak }: { expectedBreak: number }) {
+function ExpectedBreak({ expectedBreak }: { readonly expectedBreak: number }) {
   if (expectedBreak === 0) {
     return null;
   }
   return <span className="text-xs text-gray-400">{`/ 想定 ${formatHM(expectedBreak)}`}</span>;
 }
 
-function BreakTooltipWithPairs({ breakTime, pairs }: { breakTime: number; pairs: string[] }) {
+function BreakTooltipWithPairs({
+  breakTime,
+  pairs,
+}: {
+  readonly breakTime: number;
+  readonly pairs: readonly string[];
+}) {
   const [visible, setVisible] = useState(false);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number; flipY: boolean }>({
     x: 0,

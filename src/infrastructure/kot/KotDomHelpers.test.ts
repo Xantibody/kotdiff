@@ -64,11 +64,11 @@ function appendCell(row: Element, sortIndex: string, text: string): void {
 }
 
 function makeInProgressRow(opts: {
-  start?: string;
-  end?: string;
-  allWork?: string;
-  restStarts?: string;
-  restEnds?: string;
+  readonly start?: string;
+  readonly end?: string;
+  readonly allWork?: string;
+  readonly restStarts?: string;
+  readonly restEnds?: string;
 }): Element {
   const row = document.createElement("tr");
   if (opts.start !== undefined) {
@@ -184,7 +184,10 @@ describe("isWorkingDay", () => {
   });
 });
 
-function makeTable(headers: string[], rows: string[][]): HTMLTableElement {
+function makeTable(
+  headers: readonly string[],
+  rows: readonly (readonly string[])[],
+): HTMLTableElement {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const headerRow = document.createElement("tr");
