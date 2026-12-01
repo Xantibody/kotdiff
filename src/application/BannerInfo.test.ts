@@ -15,7 +15,7 @@ function lineHasColor(line: BannerLine, color: string): boolean {
 }
 
 describe("buildBannerLines", () => {
-  test("normal case (remaining days, low overtime)", () => {
+  describe("normal case (remaining days, low overtime)", () => {
     const lines = buildBannerLines({
       remainingDays: 10,
       remainingRequired: 80,
@@ -23,16 +23,27 @@ describe("buildBannerLines", () => {
       cumulativeDiff: 0,
       currentOvertime: 20,
     });
-    expect(lines).toHaveLength(2);
-    expect(lineText(defined(lines[0]))).toContain("残り 10日");
-    expect(lineText(defined(lines[0]))).toContain("80:00");
-    expect(lineText(defined(lines[0]))).toContain("8:00");
-    expect(lineText(defined(lines[1]))).toContain("時間貯金");
-    expect(lineText(defined(lines[1]))).toContain("+0:00");
-    expect(lineHasColor(defined(lines[1]), "green")).toBe(true);
+
+    test("returns two lines", () => {
+      expect(lines).toHaveLength(2);
+    });
+
+    test("first line shows remaining days, required time and daily average", () => {
+      const first = lineText(defined(lines[0]));
+      expect(first).toContain("残り 10日");
+      expect(first).toContain("80:00");
+      expect(first).toContain("8:00");
+    });
+
+    test("second line shows the time savings in green", () => {
+      const second = defined(lines[1]);
+      expect(lineText(second)).toContain("時間貯金");
+      expect(lineText(second)).toContain("+0:00");
+      expect(lineHasColor(second, "green")).toBe(true);
+    });
   });
 
-  test("goal cleared case (remainingRequired <= 0)", () => {
+  describe("goal cleared case (remainingRequired <= 0)", () => {
     const lines = buildBannerLines({
       remainingDays: 5,
       remainingRequired: 0,
@@ -40,17 +51,28 @@ describe("buildBannerLines", () => {
       cumulativeDiff: 40,
       currentOvertime: 30,
     });
-    expect(lines).toHaveLength(2);
-    expect(lineText(defined(lines[0]))).toContain("残り 5日");
-    expect(lineText(defined(lines[0]))).toContain("余剰");
-    expect(lineText(defined(lines[0]))).toContain("0:00");
-    expect(lineText(defined(lines[0]))).toContain("クリア済み");
-    expect(lineText(defined(lines[0]))).not.toContain("1日あたり平均");
-    expect(lineText(defined(lines[0]))).not.toContain("必要時間");
-    expect(lineText(defined(lines[1]))).toContain("時間貯金");
+
+    test("returns two lines with the time savings second", () => {
+      expect(lines).toHaveLength(2);
+      expect(lineText(defined(lines[1]))).toContain("時間貯金");
+    });
+
+    test("first line shows remaining days, surplus and cleared", () => {
+      const first = lineText(defined(lines[0]));
+      expect(first).toContain("残り 5日");
+      expect(first).toContain("余剰");
+      expect(first).toContain("0:00");
+      expect(first).toContain("クリア済み");
+    });
+
+    test("first line omits daily average and required time", () => {
+      const first = lineText(defined(lines[0]));
+      expect(first).not.toContain("1日あたり平均");
+      expect(first).not.toContain("必要時間");
+    });
   });
 
-  test("goal cleared with surplus (remainingRequired < 0)", () => {
+  describe("goal cleared with surplus (remainingRequired < 0)", () => {
     const lines = buildBannerLines({
       remainingDays: 5,
       remainingRequired: -5,
@@ -58,15 +80,26 @@ describe("buildBannerLines", () => {
       cumulativeDiff: 45,
       currentOvertime: 30,
     });
-    expect(lines).toHaveLength(2);
-    expect(lineText(defined(lines[0]))).toContain("残り 5日");
-    expect(lineText(defined(lines[0]))).toContain("余剰");
-    expect(lineText(defined(lines[0]))).toContain("5:00");
-    expect(lineText(defined(lines[0]))).not.toContain("-5");
-    expect(lineText(defined(lines[0]))).not.toContain("必要時間");
-    expect(lineText(defined(lines[0]))).not.toContain("1日あたり平均");
-    expect(lineText(defined(lines[0]))).toContain("クリア済み");
-    expect(lineText(defined(lines[1]))).toContain("時間貯金");
+
+    test("returns two lines with the time savings second", () => {
+      expect(lines).toHaveLength(2);
+      expect(lineText(defined(lines[1]))).toContain("時間貯金");
+    });
+
+    test("first line shows the surplus as a positive time and cleared", () => {
+      const first = lineText(defined(lines[0]));
+      expect(first).toContain("残り 5日");
+      expect(first).toContain("余剰");
+      expect(first).toContain("5:00");
+      expect(first).not.toContain("-5");
+      expect(first).toContain("クリア済み");
+    });
+
+    test("first line omits required time and daily average", () => {
+      const first = lineText(defined(lines[0]));
+      expect(first).not.toContain("必要時間");
+      expect(first).not.toContain("1日あたり平均");
+    });
   });
 
   test("projectedOvertime = 45 (exactly 45h → overtime warning)", () => {

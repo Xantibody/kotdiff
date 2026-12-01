@@ -133,16 +133,18 @@ describe("rawRowToDashboardRow", () => {
       hasError: false,
     } satisfies RawTableRow;
     const row = rawRowToDashboardRow(raw);
-    expect(row.date).toBe("03/04");
-    expect(row.isWeekend).toBe(false);
-    expect(row.working).toBe(true);
-    expect(row.actual).toBe(8);
-    expect(row.fixedWork).toBe(8);
-    expect(row.breakTime).toBe(1);
-    expect(row.startTime).toBe("9:00");
-    expect(row.endTime).toBe("18:00");
-    expect(row.breakStarts).toStrictEqual(["12:00"]);
-    expect(row.breakEnds).toStrictEqual(["13:00"]);
+    expect(row).toMatchObject({
+      date: "03/04",
+      isWeekend: false,
+      working: true,
+      actual: 8,
+      fixedWork: 8,
+      breakTime: 1,
+      startTime: "9:00",
+      endTime: "18:00",
+      breakStarts: ["12:00"],
+      breakEnds: ["13:00"],
+    });
   });
 
   test("weekend day with empty schedule is not working", () => {

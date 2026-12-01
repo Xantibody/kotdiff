@@ -54,15 +54,13 @@ describe("ChartPanel", () => {
     expect(screen.getByText("チャート")).toBeInTheDocument();
   });
 
-  test("renders all chart type buttons", () => {
-    render(<ChartPanel summary={makeSummary()} />);
-    expect(screen.getByText("累積差分")).toBeInTheDocument();
-    expect(screen.getByText("日別労働時間")).toBeInTheDocument();
-    expect(screen.getByText("曜日別平均")).toBeInTheDocument();
-    expect(screen.getByText("出退勤レンジ")).toBeInTheDocument();
-    expect(screen.getByText("残業ゲージ")).toBeInTheDocument();
-    expect(screen.getByText("休暇残日数")).toBeInTheDocument();
-  });
+  test.each(["累積差分", "日別労働時間", "曜日別平均", "出退勤レンジ", "残業ゲージ", "休暇残日数"])(
+    "renders the %s chart type button",
+    (label) => {
+      render(<ChartPanel summary={makeSummary()} />);
+      expect(screen.getByText(label)).toBeInTheDocument();
+    },
+  );
 
   test("shows cumulative diff chart by default", () => {
     render(<ChartPanel summary={makeSummary()} />);

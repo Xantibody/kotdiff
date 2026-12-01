@@ -47,12 +47,14 @@ describe("accumulateRows", () => {
       { actual: null, fixedWork: null, working: false, inProgress: null },
     ];
     const result = accumulateRows(rows);
-    expect(result.totalWorkDays).toBe(0);
-    expect(result.workedDays).toBe(0);
-    expect(result.remainingDays).toBe(0);
-    expect(result.cumulativeDiff).toBe(0);
-    expect(result.totalActual).toBe(0);
-    expect(result.totalExpected).toBe(0);
+    expect(result).toMatchObject({
+      totalWorkDays: 0,
+      workedDays: 0,
+      remainingDays: 0,
+      cumulativeDiff: 0,
+      totalActual: 0,
+      totalExpected: 0,
+    });
   });
 
   test("mix of worked and unworked days", () => {
@@ -62,14 +64,16 @@ describe("accumulateRows", () => {
       { actual: null, fixedWork: null, working: false, inProgress: null },
     ];
     const result = accumulateRows(rows);
-    expect(result.totalWorkDays).toBe(2);
-    expect(result.workedDays).toBe(2);
-    expect(result.remainingDays).toBe(0);
-    expect(result.cumulativeDiff).toBeCloseTo(0.5);
-    // day1: fixedWork=8, max(0, 9-8) = 1; day2: fixedWork=8, max(0, 7.5-8) = 0, total = 1
-    expect(result.overtimeDiff).toBeCloseTo(1);
-    expect(result.totalActual).toBeCloseTo(16.5);
-    expect(result.totalExpected).toBeCloseTo(16);
+    expect(result).toMatchObject({
+      totalWorkDays: 2,
+      workedDays: 2,
+      remainingDays: 0,
+      cumulativeDiff: expect.closeTo(0.5),
+      // day1: fixedWork=8, max(0, 9-8) = 1; day2: fixedWork=8, max(0, 7.5-8) = 0, total = 1
+      overtimeDiff: expect.closeTo(1),
+      totalActual: expect.closeTo(16.5),
+      totalExpected: expect.closeTo(16),
+    });
   });
 
   test("flex-time: fixedWork = actual = 9h yields overtimeDiff of 0 (no overtime beyond scheduled)", () => {
@@ -106,12 +110,14 @@ describe("accumulateRows", () => {
       },
     ];
     const result = accumulateRows(rows);
-    expect(result.cumulativeDiff).toBeCloseTo(1);
-    expect(result.remainingDays).toBe(1);
-    expect(result.inProgressEstimatedDiff).toBeCloseTo(3 - 8);
-    expect(result.totalActual).toBeCloseTo(9);
-    expect(result.workedDays).toBe(1);
-    expect(result.totalWorkDays).toBe(2);
+    expect(result).toMatchObject({
+      cumulativeDiff: expect.closeTo(1),
+      remainingDays: 1,
+      inProgressEstimatedDiff: expect.closeTo(3 - 8),
+      totalActual: expect.closeTo(9),
+      workedDays: 1,
+      totalWorkDays: 2,
+    });
   });
 
   test("future working days count as remainingDays", () => {
@@ -167,11 +173,13 @@ describe("accumulateRows", () => {
 describe("buildDashboardSummary", () => {
   test("empty data", () => {
     const summary = buildDashboardSummary(makeData([]));
-    expect(summary.totalWorkDays).toBe(0);
-    expect(summary.workedDays).toBe(0);
-    expect(summary.remainingDays).toBe(0);
-    expect(summary.totalActual).toBe(0);
-    expect(summary.cumulativeDiff).toBe(0);
+    expect(summary).toMatchObject({
+      totalWorkDays: 0,
+      workedDays: 0,
+      remainingDays: 0,
+      totalActual: 0,
+      cumulativeDiff: 0,
+    });
     expect(summary.dailyRows).toStrictEqual([]);
   });
 
@@ -194,21 +202,23 @@ describe("buildDashboardSummary", () => {
         }),
       ]),
     );
-    expect(summary.totalWorkDays).toBe(2);
-    expect(summary.workedDays).toBe(2);
-    expect(summary.remainingDays).toBe(0);
-    expect(summary.totalActual).toBeCloseTo(16.5);
-    // summary.cumulativeDiff comes from accumulateRows (DEFAULT_EXPECTED_HOURS-based)
-    expect(summary.cumulativeDiff).toBeCloseTo(0.5);
-    // totalOvertime uses fixedWork as threshold; fixedWork=8 for both days
-    // day1: max(0, 9 - 8) = 1, day2: max(0, 7.5 - 8) = 0, total = 1
-    expect(summary.totalOvertime).toBeCloseTo(1);
-    expect(summary.avgWorkTime).toBeCloseTo(8.25);
+    expect(summary).toMatchObject({
+      totalWorkDays: 2,
+      workedDays: 2,
+      remainingDays: 0,
+      totalActual: expect.closeTo(16.5),
+      // summary.cumulativeDiff comes from accumulateRows (DEFAULT_EXPECTED_HOURS-based)
+      cumulativeDiff: expect.closeTo(0.5),
+      // totalOvertime uses fixedWork as threshold; fixedWork=8 for both days
+      // day1: max(0, 9 - 8) = 1, day2: max(0, 7.5 - 8) = 0, total = 1
+      totalOvertime: expect.closeTo(1),
+      avgWorkTime: expect.closeTo(8.25),
+    });
     // Per-row diff uses DEFAULT_EXPECTED_HOURS (8h): Mon actual=9 → diff=1, Tue actual=7.5 → diff=-0.5
-    expect(defined(summary.dailyRows[0]).diff).toBeCloseTo(1);
-    expect(defined(summary.dailyRows[0]).cumulativeDiff).toBeCloseTo(1);
-    expect(defined(summary.dailyRows[1]).diff).toBeCloseTo(-0.5);
-    expect(defined(summary.dailyRows[1]).cumulativeDiff).toBeCloseTo(0.5);
+    expect(summary.dailyRows).toMatchObject([
+      { diff: expect.closeTo(1), cumulativeDiff: expect.closeTo(1) },
+      { diff: expect.closeTo(-0.5), cumulativeDiff: expect.closeTo(0.5) },
+    ]);
   });
 
   test("statutoryOvertime overrides day-based totalOvertime when present", () => {

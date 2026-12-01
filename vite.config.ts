@@ -194,7 +194,6 @@ export default defineConfig({
       // oxlint 1.47 → 1.94 (Vite+ 移行) で新たに違反が出た規則。既存コードで約 3,000 件あり、
       // 一括で直すと差分が読めないため、採否を規則ごとに別の変更で決めるまで更新前の強さに留める
       "typescript/prefer-readonly-parameter-types": "off",
-      "vitest/max-expects": "off",
     },
     overrides: [
       {

@@ -6,15 +6,13 @@ import { makeWorkedRow, makeUnworkedRow, makeRow } from "../test-helpers";
 vi.setConfig({ testTimeout: 5000 });
 
 describe("DailyTable", () => {
-  test("renders table header columns", () => {
-    render(<DailyTable rows={[]} />);
-    expect(screen.getByText("日付")).toBeInTheDocument();
-    expect(screen.getByText("実績")).toBeInTheDocument();
-    expect(screen.getByText("差分")).toBeInTheDocument();
-    expect(screen.getByText("累積差分")).toBeInTheDocument();
-    expect(screen.getByText("休憩")).toBeInTheDocument();
-    expect(screen.getByText("一日の流れ")).toBeInTheDocument();
-  });
+  test.each(["日付", "実績", "差分", "累積差分", "休憩", "一日の流れ"])(
+    "renders the %s header column",
+    (label) => {
+      render(<DailyTable rows={[]} />);
+      expect(screen.getByText(label)).toBeInTheDocument();
+    },
+  );
 
   test("renders the section heading", () => {
     render(<DailyTable rows={[]} />);

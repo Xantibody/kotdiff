@@ -43,13 +43,10 @@ describe("scrapeLeaveBalances", () => {
       </ul>
     `;
     const result = scrapeLeaveBalances(div);
-    expect(result).toHaveLength(2);
-    expect(defined(result[0]).label).toBe("年次有給休暇");
-    expect(defined(result[0]).used).toBe(3);
-    expect(defined(result[0]).remaining).toBe(7);
-    expect(defined(result[1]).label).toBe("特別休暇");
-    expect(defined(result[1]).used).toBe(1);
-    expect(defined(result[1]).remaining).toBe(4);
+    expect(result).toStrictEqual([
+      { label: "年次有給休暇", used: 3, remaining: 7 },
+      { label: "特別休暇", used: 1, remaining: 4 },
+    ]);
   });
 
   test("skips entries without label or div", () => {

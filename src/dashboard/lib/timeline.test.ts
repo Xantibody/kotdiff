@@ -1,6 +1,5 @@
 import { describe, expect, test, vi } from "vite-plus/test";
 
-import { defined } from "../../test-utils";
 import { buildTimelineSegments } from "./timeline";
 
 vi.setConfig({ testTimeout: 5000 });
@@ -59,12 +58,7 @@ describe("buildTimelineSegments", () => {
 
   test("複数休憩 → 交互のセグメント", () => {
     const segments = buildTimelineSegments("9:00", "18:00", ["12:00", "15:00"], ["13:00", "15:15"]);
-    expect(segments).toHaveLength(5);
-    expect(defined(segments[0]).type).toBe("work");
-    expect(defined(segments[1]).type).toBe("break");
-    expect(defined(segments[2]).type).toBe("work");
-    expect(defined(segments[3]).type).toBe("break");
-    expect(defined(segments[4]).type).toBe("work");
+    expect(segments.map((s) => s.type)).toStrictEqual(["work", "break", "work", "break", "work"]);
   });
 
   test("22:00-翌01:00 日付またぎ → work セグメント1つ（endHour=25）", () => {

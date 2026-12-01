@@ -29,19 +29,21 @@ function makeRaw(overrides: Partial<RawTableRow> = {}): RawTableRow {
 describe("rawRowToWorkDay", () => {
   test("typical weekday raw row", () => {
     const day = rawRowToWorkDay(makeRaw());
-    expect(day.date).toBe("03/04");
-    expect(day.dayType).toBe("平日");
-    expect(day.isWeekend).toBe(false);
-    expect(day.working).toBe(true);
-    expect(day.actual).toBe(8);
-    expect(day.fixedWork).toBe(8);
-    expect(day.breakTime).toBe(1);
-    expect(day.startTime).toBe(9);
-    expect(day.endTime).toBe(18);
-    expect(day.breakStarts).toStrictEqual([12]);
-    expect(day.breakEnds).toStrictEqual([13]);
-    expect(day.schedule).toBeNull();
-    expect(day.nightOvertime).toBe(0);
+    expect(day).toMatchObject({
+      date: "03/04",
+      dayType: "平日",
+      isWeekend: false,
+      working: true,
+      actual: 8,
+      fixedWork: 8,
+      breakTime: 1,
+      startTime: 9,
+      endTime: 18,
+      breakStarts: [12],
+      breakEnds: [13],
+      schedule: null,
+      nightOvertime: 0,
+    });
   });
 
   test("saturday — isWeekend true, working false", () => {
@@ -259,19 +261,21 @@ describe("workDayToDashboardRow", () => {
   test("round-trip: rawRowToWorkDay then workDayToDashboardRow preserves string-compatible fields", () => {
     const raw = makeRaw();
     const row = workDayToDashboardRow(rawRowToWorkDay(raw));
-    expect(row.date).toBe(raw.date);
-    expect(row.dayType).toBe(raw.dayType);
-    expect(row.isWeekend).toBe(false);
-    expect(row.working).toBe(true);
-    expect(row.actual).toBe(8);
-    expect(row.fixedWork).toBe(8);
-    expect(row.breakTime).toBe(1);
-    expect(row.startTime).toBe("9:00");
-    expect(row.endTime).toBe("18:00");
-    expect(row.breakStarts).toStrictEqual(["12:00"]);
-    expect(row.breakEnds).toStrictEqual(["13:00"]);
-    expect(row.schedule).toBeNull();
-    expect(row.nightOvertime).toBe(0);
+    expect(row).toMatchObject({
+      date: raw.date,
+      dayType: raw.dayType,
+      isWeekend: false,
+      working: true,
+      actual: 8,
+      fixedWork: 8,
+      breakTime: 1,
+      startTime: "9:00",
+      endTime: "18:00",
+      breakStarts: ["12:00"],
+      breakEnds: ["13:00"],
+      schedule: null,
+      nightOvertime: 0,
+    });
   });
 });
 
