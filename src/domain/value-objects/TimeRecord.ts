@@ -5,12 +5,12 @@ export function asDecimalHours(n: number): DecimalHours {
 }
 
 export function parseWorkTime(text: string): number | null {
-  const match = text.trim().match(/^(\d+)\.(\d{2})$/);
-  if (!match) {
+  const groups = /^(?<hours>\d+)\.(?<minutes>\d{2})$/u.exec(text.trim())?.groups;
+  if (!groups) {
     return null;
   }
-  const hours = Number.parseInt(match[1] ?? "", 10);
-  const minutes = Number.parseInt(match[2] ?? "", 10);
+  const hours = Number(groups.hours);
+  const minutes = Number(groups.minutes);
   if (minutes >= 60) {
     return null;
   }
@@ -18,12 +18,12 @@ export function parseWorkTime(text: string): number | null {
 }
 
 export function parseTimeRecord(text: string): number | null {
-  const match = text.trim().match(/^(\d+):(\d{2})$/);
-  if (!match) {
+  const groups = /^(?<hours>\d+):(?<minutes>\d{2})$/u.exec(text.trim())?.groups;
+  if (!groups) {
     return null;
   }
-  const hours = Number.parseInt(match[1] ?? "", 10);
-  const minutes = Number.parseInt(match[2] ?? "", 10);
+  const hours = Number(groups.hours);
+  const minutes = Number(groups.minutes);
   if (minutes >= 60) {
     return null;
   }

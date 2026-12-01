@@ -1,5 +1,6 @@
 import type { LeaveBalance } from "./domain/value-objects/LeaveBalance";
-export type { LeaveBalance };
+
+export type { LeaveBalance } from "./domain/value-objects/LeaveBalance";
 
 // KOT (KingOfTime) day type values extracted from the WORK_DAY_TYPE column
 export type KotDayType =

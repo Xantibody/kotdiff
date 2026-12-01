@@ -18,38 +18,6 @@ function ExpectedBreak({ expectedBreak }: { expectedBreak: number }) {
   return <span className="text-xs text-gray-400">{`/ 想定 ${formatHM(expectedBreak)}`}</span>;
 }
 
-export function BreakTooltip({
-  breakTime,
-  expectedBreak,
-  breakStarts,
-  breakEnds,
-}: BreakTooltipProps): ReactElement {
-  if (breakTime === null) {
-    return (
-      <span>
-        <span>-</span> <ExpectedBreak expectedBreak={expectedBreak} />
-      </span>
-    );
-  }
-
-  const pairs = formatBreakPairs(breakStarts, breakEnds);
-
-  if (pairs.length === 0) {
-    return (
-      <span>
-        <span>{formatHM(breakTime)}</span> <ExpectedBreak expectedBreak={expectedBreak} />
-      </span>
-    );
-  }
-
-  return (
-    <span>
-      <BreakTooltipWithPairs breakTime={breakTime} pairs={pairs} />{" "}
-      <ExpectedBreak expectedBreak={expectedBreak} />
-    </span>
-  );
-}
-
 function BreakTooltipWithPairs({ breakTime, pairs }: { breakTime: number; pairs: string[] }) {
   const [visible, setVisible] = useState(false);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number; flipY: boolean }>({
@@ -97,6 +65,38 @@ function BreakTooltipWithPairs({ breakTime, pairs }: { breakTime: number; pairs:
           </span>
         ))}
       </span>
+    </span>
+  );
+}
+
+export function BreakTooltip({
+  breakTime,
+  expectedBreak,
+  breakStarts,
+  breakEnds,
+}: BreakTooltipProps): ReactElement {
+  if (breakTime === null) {
+    return (
+      <span>
+        <span>-</span> <ExpectedBreak expectedBreak={expectedBreak} />
+      </span>
+    );
+  }
+
+  const pairs = formatBreakPairs(breakStarts, breakEnds);
+
+  if (pairs.length === 0) {
+    return (
+      <span>
+        <span>{formatHM(breakTime)}</span> <ExpectedBreak expectedBreak={expectedBreak} />
+      </span>
+    );
+  }
+
+  return (
+    <span>
+      <BreakTooltipWithPairs breakTime={breakTime} pairs={pairs} />{" "}
+      <ExpectedBreak expectedBreak={expectedBreak} />
     </span>
   );
 }

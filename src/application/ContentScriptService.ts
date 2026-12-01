@@ -123,7 +123,7 @@ export function createContentScriptService(
     return dom.querySelector(`${TABLE_SELECTOR} th.${KOTDIFF_MARKER_CLASS}`) !== null;
   }
 
-  function inject(): void {
+  function inject(reinject: () => void): void {
     const table = dom.querySelector(TABLE_SELECTOR);
     if (!(table instanceof HTMLTableElement)) {
       console.debug("[kotdiff] table not found");
@@ -248,7 +248,7 @@ export function createContentScriptService(
         if (isAlreadyInjected()) {
           return;
         }
-        run();
+        reinject();
       });
     }
   }
@@ -261,7 +261,7 @@ export function createContentScriptService(
     injecting = true;
 
     if (dom.querySelector(TABLE_SELECTOR)) {
-      inject();
+      inject(run);
       injecting = false;
       return;
     }
@@ -270,7 +270,7 @@ export function createContentScriptService(
     dom.waitForElement(
       TABLE_SELECTOR,
       () => {
-        inject();
+        inject(run);
         injecting = false;
       },
       {

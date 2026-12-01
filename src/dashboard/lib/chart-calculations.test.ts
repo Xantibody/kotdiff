@@ -47,7 +47,7 @@ describe("polarToCartesian", () => {
 describe("describeArc", () => {
   test("returns a string starting with M and containing A", () => {
     const d = describeArc(100, 100, 50, 0, 90);
-    expect(d).toMatch(/^M /);
+    expect(d).toMatch(/^M /u);
     expect(d).toContain(" A ");
   });
 

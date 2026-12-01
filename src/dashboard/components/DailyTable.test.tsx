@@ -85,7 +85,7 @@ describe("DailyTable", () => {
 
   test("omits expected break on unworked rows", () => {
     render(<DailyTable rows={[makeUnworkedRow({ expected: 8 })]} />);
-    expect(screen.queryByText(/想定/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/想定/u)).not.toBeInTheDocument();
   });
 
   test("displays schedule badge when schedule is set", () => {
@@ -148,7 +148,7 @@ describe("DailyTable", () => {
     // Row is rendered without crashing
     expect(screen.getByText("03/01（月）")).toBeInTheDocument();
     // Attendance time range is not shown when both times are null
-    expect(screen.queryByText(/~/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/~/u)).not.toBeInTheDocument();
     // actual hours are still shown
     expect(screen.getByText("8:00")).toBeInTheDocument();
     // Timeline bar cell is present but empty (no segments)

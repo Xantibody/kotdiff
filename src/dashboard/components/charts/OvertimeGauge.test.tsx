@@ -4,13 +4,16 @@ import { OvertimeGauge } from "./OvertimeGauge";
 
 /** Extracts the start/end coordinates from an SVG arc path ("M x y A rx ry rot laf swf x y"). */
 function extractArcEndpoints(d: string): { x: number; y: number }[] {
-  const m = d.match(/^M (-?[\d.]+) (-?[\d.]+) A -?[\d.]+ -?[\d.]+ \d \d \d (-?[\d.]+) (-?[\d.]+)$/);
-  if (!m) {
+  const groups =
+    /^M (?<x1>-?[\d.]+) (?<y1>-?[\d.]+) A -?[\d.]+ -?[\d.]+ \d \d \d (?<x2>-?[\d.]+) (?<y2>-?[\d.]+)$/u.exec(
+      d,
+    )?.groups;
+  if (!groups) {
     throw new Error(`unexpected arc path: ${d}`);
   }
   return [
-    { x: Number(m[1]), y: Number(m[2]) },
-    { x: Number(m[3]), y: Number(m[4]) },
+    { x: Number(groups.x1), y: Number(groups.y1) },
+    { x: Number(groups.x2), y: Number(groups.y2) },
   ];
 }
 

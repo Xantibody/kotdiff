@@ -149,8 +149,8 @@ describe("TimelineBar clamping", () => {
     const seg = container.querySelector(".bg-blue-400");
     expect(seg).not.toBeNull();
     const { style } = seg as HTMLElement;
-    const left = Number.parseFloat(style.left);
-    const width = Number.parseFloat(style.width);
+    const left = Number(style.left.replace(/%$/u, ""));
+    const width = Number(style.width.replace(/%$/u, ""));
     expect(left).toBeGreaterThanOrEqual(0);
     expect(left + width).toBeLessThanOrEqual(100);
   });

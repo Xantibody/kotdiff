@@ -28,19 +28,19 @@ describe("createDiffHeader", () => {
 describe("createDiffCell", () => {
   test("positive value shows '+' prefix and green color", () => {
     const td = createDiffCell(2);
-    expect(td.textContent).toMatch(/^\+/);
+    expect(td.textContent).toMatch(/^\+/u);
     expect(td.style.color).toBe("green");
   });
 
   test("zero value shows '+' prefix and green color", () => {
     const td = createDiffCell(0);
-    expect(td.textContent).toMatch(/^\+/);
+    expect(td.textContent).toMatch(/^\+/u);
     expect(td.style.color).toBe("green");
   });
 
   test("negative value shows '-' prefix and red color", () => {
     const td = createDiffCell(-1);
-    expect(td.textContent).toMatch(/^-/);
+    expect(td.textContent).toMatch(/^-/u);
     expect(td.style.color).toBe("red");
   });
 
@@ -63,13 +63,13 @@ describe("createInProgressDiffCell", () => {
 
   test("inherits diff cell behavior for positive value", () => {
     const td = createInProgressDiffCell(3);
-    expect(td.textContent).toMatch(/^\+/);
+    expect(td.textContent).toMatch(/^\+/u);
     expect(td.style.color).toBe("green");
   });
 
   test("inherits diff cell behavior for negative value", () => {
     const td = createInProgressDiffCell(-2);
-    expect(td.textContent).toMatch(/^-/);
+    expect(td.textContent).toMatch(/^-/u);
     expect(td.style.color).toBe("red");
   });
 });
@@ -87,21 +87,21 @@ describe("updateDiffCell", () => {
   test("changes text and color for positive value", () => {
     const td = document.createElement("td");
     updateDiffCell(td, 3);
-    expect(td.textContent).toMatch(/^\+/);
+    expect(td.textContent).toMatch(/^\+/u);
     expect(td.style.color).toBe("green");
   });
 
   test("changes text and color for negative value", () => {
     const td = document.createElement("td");
     updateDiffCell(td, -2);
-    expect(td.textContent).toMatch(/^-/);
+    expect(td.textContent).toMatch(/^-/u);
     expect(td.style.color).toBe("red");
   });
 
   test("updates existing cell text", () => {
     const td = createDiffCell(1);
     updateDiffCell(td, -5);
-    expect(td.textContent).toMatch(/^-/);
+    expect(td.textContent).toMatch(/^-/u);
     expect(td.style.color).toBe("red");
   });
 });

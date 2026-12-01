@@ -28,7 +28,7 @@ describe("BreakTooltip", () => {
 
   test("omits expected break when it is zero", () => {
     render(<BreakTooltip breakTime={0.5} expectedBreak={0} breakStarts={[]} breakEnds={[]} />);
-    expect(screen.queryByText(/想定/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/想定/u)).not.toBeInTheDocument();
   });
 
   test("renders expected break together with tooltip pairs", () => {

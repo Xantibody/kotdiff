@@ -21,6 +21,7 @@ export const browserDomAdapter: DomReadyPort = {
     onFound: (el: Element) => void,
     options?: WaitForElementOptions,
   ): void {
+    let timeoutId: ReturnType<typeof setTimeout> | undefined = undefined;
     const observer = new MutationObserver((_mutations, obs) => {
       const el = document.querySelector(selector);
       if (el) {
@@ -29,7 +30,7 @@ export const browserDomAdapter: DomReadyPort = {
         onFound(el);
       }
     });
-    const timeoutId = setTimeout(() => {
+    timeoutId = setTimeout(() => {
       observer.disconnect();
       options?.onTimeout?.();
     }, options?.timeoutMs ?? DEFAULT_WAIT_TIMEOUT_MS);

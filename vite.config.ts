@@ -165,23 +165,14 @@ export default defineConfig({
 
       // oxlint 1.47 → 1.94 (Vite+ 移行) で新たに違反が出た規則。既存コードで約 3,000 件あり、
       // 一括で直すと差分が読めないため、採否を規則ごとに別の変更で決めるまで更新前の強さに留める
-      "eslint/no-shadow": "off",
-      "eslint/no-use-before-define": "off",
-      "eslint/prefer-named-capture-group": "off",
-      "eslint/require-unicode-regexp": "off",
-      "import/newline-after-import": "off",
       "node/no-sync": "off",
       "react/forbid-component-props": "off",
       "react/jsx-no-literals": "off",
       "typescript/prefer-readonly-parameter-types": "off",
-      "typescript/prefer-regexp-exec": "off",
       "typescript/strict-void-return": "off",
       "unicorn/consistent-function-scoping": "off",
       "unicorn/import-style": "off",
-      "unicorn/prefer-export-from": "off",
       "unicorn/prefer-module": "off",
-      "unicorn/prefer-number-coercion": "off",
-      "unicorn/prefer-ternary": "off",
       "vitest/max-expects": "off",
       "vitest/no-conditional-expect": "off",
       "vitest/no-conditional-in-test": "off",

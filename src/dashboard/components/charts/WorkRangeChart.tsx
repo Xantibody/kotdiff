@@ -25,73 +25,75 @@ function fmtTime(h: number): string {
 
 type TooltipState = { cx: number; cy: number; date: string; start: number; end: number } | null;
 
+function layoutWorkRange(rows: readonly DailyRowSummary[]) {
+  const items = rows
+    .filter((r) => r.type === "worked" && r.startTime !== null && r.endTime !== null)
+    .flatMap((r, i) => {
+      if (r.startTime === null || r.endTime === null) {
+        return [];
+      }
+      const start = parseTimeRecord(r.startTime);
+      let end = parseTimeRecord(r.endTime);
+      if (start === null || end === null) {
+        return [];
+      }
+      // Day-crossing: end time is next-day (e.g. 01:00 after a night shift starting at 20:00)
+      if (end <= start) {
+        end += 24;
+      }
+      const breaks: { start: number; end: number }[] = [];
+      const pairCount = Math.min(r.breakStarts.length, r.breakEnds.length);
+      for (let j = 0; j < pairCount; j++) {
+        const bs = parseTimeRecord(r.breakStarts[j] ?? "");
+        const be = parseTimeRecord(r.breakEnds[j] ?? "");
+        if (bs !== null && be !== null) {
+          // Align break times to the same domain as start/end
+          const adjBs = bs < start ? bs + 24 : bs;
+          const adjBe = be < start ? be + 24 : be;
+          breaks.push({ start: adjBs, end: adjBe });
+        }
+      }
+      return [{ index: i, start, end, breaks, date: r.date }];
+    });
+
+  if (items.length === 0) {
+    return {
+      items,
+      yScale: linearScale([0, 24], [PAD.top, H - PAD.bottom]),
+      timeLabels: [],
+      barWidth: 20,
+      gap: 0,
+    };
+  }
+
+  // Compute dynamic time bounds from actual data
+  const allStarts = items.map((it) => it.start);
+  const allEnds = items.map((it) => it.end);
+  const rawMin = Math.min(...allStarts);
+  const rawMax = Math.max(...allEnds);
+  const TIME_MIN = Math.floor(rawMin) - 1;
+  const TIME_MAX = Math.ceil(rawMax) + 1;
+
+  const chartW = W - PAD.left - PAD.right;
+  const barWidth = Math.min((chartW / items.length) * 0.6, 20);
+  const gap = (chartW - barWidth * items.length) / (items.length + 1);
+
+  const yScale = linearScale([TIME_MIN, TIME_MAX], [PAD.top, H - PAD.bottom]);
+
+  // Generate hourly labels every 3h within bounds
+  const timeLabels: number[] = [];
+  const labelStep = TIME_MAX - TIME_MIN > 18 ? 6 : 3;
+  for (let h = Math.ceil(TIME_MIN / labelStep) * labelStep; h <= TIME_MAX; h += labelStep) {
+    timeLabels.push(h);
+  }
+
+  return { items, yScale, timeLabels, barWidth, gap };
+}
+
 export function WorkRangeChart({ rows }: WorkRangeChartProps): ReactElement {
   const [tooltip, setTooltip] = useState<TooltipState>(null);
 
-  const { items, yScale, timeLabels, barWidth, gap } = useMemo(() => {
-    const items = rows
-      .filter((r) => r.type === "worked" && r.startTime !== null && r.endTime !== null)
-      .flatMap((r, i) => {
-        if (r.startTime === null || r.endTime === null) {
-          return [];
-        }
-        const start = parseTimeRecord(r.startTime);
-        let end = parseTimeRecord(r.endTime);
-        if (start === null || end === null) {
-          return [];
-        }
-        // Day-crossing: end time is next-day (e.g. 01:00 after a night shift starting at 20:00)
-        if (end <= start) {
-          end += 24;
-        }
-        const breaks: { start: number; end: number }[] = [];
-        const pairCount = Math.min(r.breakStarts.length, r.breakEnds.length);
-        for (let j = 0; j < pairCount; j++) {
-          const bs = parseTimeRecord(r.breakStarts[j] ?? "");
-          const be = parseTimeRecord(r.breakEnds[j] ?? "");
-          if (bs !== null && be !== null) {
-            // Align break times to the same domain as start/end
-            const adjBs = bs < start ? bs + 24 : bs;
-            const adjBe = be < start ? be + 24 : be;
-            breaks.push({ start: adjBs, end: adjBe });
-          }
-        }
-        return [{ index: i, start, end, breaks, date: r.date }];
-      });
-
-    if (items.length === 0) {
-      return {
-        items,
-        yScale: linearScale([0, 24], [PAD.top, H - PAD.bottom]),
-        timeLabels: [],
-        barWidth: 20,
-        gap: 0,
-      };
-    }
-
-    // Compute dynamic time bounds from actual data
-    const allStarts = items.map((it) => it.start);
-    const allEnds = items.map((it) => it.end);
-    const rawMin = Math.min(...allStarts);
-    const rawMax = Math.max(...allEnds);
-    const TIME_MIN = Math.floor(rawMin) - 1;
-    const TIME_MAX = Math.ceil(rawMax) + 1;
-
-    const chartW = W - PAD.left - PAD.right;
-    const barWidth = Math.min((chartW / items.length) * 0.6, 20);
-    const gap = (chartW - barWidth * items.length) / (items.length + 1);
-
-    const yScale = linearScale([TIME_MIN, TIME_MAX], [PAD.top, H - PAD.bottom]);
-
-    // Generate hourly labels every 3h within bounds
-    const timeLabels: number[] = [];
-    const labelStep = TIME_MAX - TIME_MIN > 18 ? 6 : 3;
-    for (let h = Math.ceil(TIME_MIN / labelStep) * labelStep; h <= TIME_MAX; h += labelStep) {
-      timeLabels.push(h);
-    }
-
-    return { items, yScale, timeLabels, barWidth, gap };
-  }, [rows]);
+  const { items, yScale, timeLabels, barWidth, gap } = useMemo(() => layoutWorkRange(rows), [rows]);
 
   if (items.length === 0) {
     return <p className="text-center text-gray-400 py-8">データがありません</p>;

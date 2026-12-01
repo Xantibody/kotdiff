@@ -13,8 +13,7 @@
  * e.g. "03/18（水）" -> "水", returns null if not found.
  */
 export function extractWeekday(date: string): string | null {
-  const m = date.match(/[（(]([月火水木金土日])[）)]/);
-  return m ? (m[1] ?? null) : null;
+  return /[（(](?<weekday>[月火水木金土日])[）)]/u.exec(date)?.groups?.weekday ?? null;
 }
 
 /**
