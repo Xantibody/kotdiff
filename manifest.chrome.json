@@ -11,7 +11,8 @@
   "action": {
     "default_title": "KotDiff"
   },
-  "permissions": ["storage", "contextMenus", "tabs"],
+  "permissions": ["storage", "contextMenus", "tabs", "alarms", "offscreen"],
+  "optional_host_permissions": ["https://*.kingoftime.jp/*"],
   "background": {
     "service_worker": "background.js"
   },

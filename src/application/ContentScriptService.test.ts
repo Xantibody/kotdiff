@@ -451,6 +451,34 @@ describe("ContentScriptService", () => {
 
         expect(errorWorkItems()).toStrictEqual(["07/02（木） 10:13 出勤の退勤打刻がない"]);
       });
+
+      // The background shows the count on the toolbar icon
+      test("tells the background this month's error days", () => {
+        const { storage, messaging } = setup();
+        useFakeTimers(new Date("2026-07-03T01:00:00Z"));
+        const table = mountErrorRow("07/01（水）");
+        table.querySelector("tbody")?.append(createKotRow({ WORK_DAY: "07/03（金）" }));
+
+        createContentScriptService(storage, messaging, createMockTimer()).run();
+
+        expect(messaging.sendMessage).toHaveBeenCalledWith({
+          type: "kotdiff-timecard-viewed",
+          timecardUrl: null,
+          errorDays: 1,
+        });
+      });
+
+      test("does not tell the background about a timecard of another month", () => {
+        const { storage, messaging } = setup();
+        useFakeTimers(new Date("2026-08-03T01:00:00Z"));
+        mountErrorRow("07/01（水）");
+
+        createContentScriptService(storage, messaging, createMockTimer()).run();
+
+        expect(messaging.sendMessage).not.toHaveBeenCalledWith(
+          expect.objectContaining({ type: "kotdiff-timecard-viewed" }),
+        );
+      });
     });
 
     test("scrapes statutory overtime from flex summary table into dashboard data", () => {

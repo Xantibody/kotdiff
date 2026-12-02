@@ -22,6 +22,10 @@ export const chromeContextMenusAdapter = {
     });
   },
 
+  async setChecked(id: string, checked: boolean): Promise<void> {
+    await chrome.contextMenus.update(id, { checked });
+  },
+
   onClicked(handler: (info: ContextMenuInfo, tabId?: number) => void): void {
     chrome.contextMenus.onClicked.addListener((info, tab) => {
       const menuInfo: ContextMenuInfo = {

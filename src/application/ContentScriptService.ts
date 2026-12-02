@@ -3,14 +3,14 @@ import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort
 import { accumulateRows } from "../domain/aggregates/WorkMonth";
 import type { AccumulateResult, RowInput } from "../domain/aggregates/WorkMonth";
 import { buildBannerLines, buildErrorWorkNotice } from "./BannerInfo";
-import type { BannerData } from "./BannerInfo";
+import type { BannerData, ErrorWorkDay } from "./BannerInfo";
 import {
   collectErrorWork,
   crossMidnightDataOf,
   findCrossMidnightRow,
   TIMECARD_TABLE_SELECTOR,
 } from "./TimecardErrors";
-import type { CrossMidnightRow } from "./TimecardErrors";
+import { timecardUrlOf } from "../infrastructure/kot/TimecardUrl";
 import {
   getCellValue,
   isWorkingDay,
@@ -22,7 +22,7 @@ import {
 import { calcEstimatedWorkTime, calcClockOutTarget } from "../domain/value-objects/InProgressWork";
 import type { InProgressRowData } from "../domain/value-objects/InProgressWork";
 import { nowAsDecimalHours } from "../domain/value-objects/TimeRecord";
-import { isDateTextBeforeJstDay } from "../domain/value-objects/WorkDayDate";
+import { isDateTextBeforeJstDay, isDateTextOnJstDay } from "../domain/value-objects/WorkDayDate";
 import { formatClockOutTime } from "../domain/value-objects/WorkDuration";
 import { DEFAULT_EXPECTED_HOURS } from "../domain/constants";
 import { KOTDIFF_MARKER_CLASS } from "../infrastructure/ui/styles";
@@ -82,15 +82,34 @@ function buildBannerData(
   };
 }
 
-function renderErrorWork(
-  banner: HTMLElement,
-  rows: Iterable<Element>,
-  ongoing: CrossMidnightRow | null,
-): void {
-  const notice = buildErrorWorkNotice(collectErrorWork(rows, ongoing));
+function renderErrorWork(banner: HTMLElement, errorWork: readonly ErrorWorkDay[]): void {
+  const notice = buildErrorWorkNotice(errorWork);
   if (notice) {
     renderErrorWorkNotice(notice, banner);
   }
+}
+
+// Tells the background the error days for the toolbar badge, and the URL it can fetch the
+// timecard from later. Only this month's timecard counts, so another month's page is not reported
+function reportTimecard(
+  messaging: MessagingPort,
+  rows: Iterable<Element>,
+  now: Date,
+  errorDays: number,
+): void {
+  const showsToday = [...rows].some((row) =>
+    isDateTextOnJstDay(getCellText(row, "WORK_DAY"), now, 0),
+  );
+  if (!showsToday) {
+    return;
+  }
+  messaging
+    .sendMessage({
+      type: "kotdiff-timecard-viewed",
+      timecardUrl: timecardUrlOf(location.href),
+      errorDays,
+    })
+    .catch(console.error);
 }
 
 // 勤務中の行に対する推定値 (差分セル・退勤目安) を組み立てる
@@ -230,7 +249,9 @@ export function createContentScriptService(
     for (const line of buildBannerLines(bannerData)) {
       renderBannerLine(line, banner);
     }
-    renderErrorWork(banner, rows, ongoing);
+    const errorWork = collectErrorWork(rows, ongoing);
+    renderErrorWork(banner, errorWork);
+    reportTimecard(messaging, rows, now, errorWork.length);
     table.parentElement?.insertBefore(banner, table);
 
     // Tooltips

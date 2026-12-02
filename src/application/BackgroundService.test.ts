@@ -33,6 +33,7 @@ function createMockStorage(): StoragePort {
 function createMockAction(): ActionPort {
   return {
     onClicked: vi.fn<ActionPort["onClicked"]>(),
+    setBadge: vi.fn<ActionPort["setBadge"]>().mockResolvedValue(undefined),
   };
 }
 
@@ -58,6 +59,7 @@ function createMockMessaging(): MessagingPort {
 function createMockContextMenus(): ContextMenusPort {
   return {
     create: vi.fn<ContextMenusPort["create"]>(),
+    setChecked: vi.fn<ContextMenusPort["setChecked"]>().mockResolvedValue(undefined),
     onClicked: vi.fn<ContextMenusPort["onClicked"]>(),
   };
 }

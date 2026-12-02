@@ -1,6 +1,7 @@
 import type { ErrorWorkDay } from "./BannerInfo";
 import { detectTimeRecordErrors } from "../domain/services/TimeRecordErrorDetector";
 import type { InProgressRowData } from "../domain/value-objects/InProgressWork";
+import type { TimecardCheck } from "../domain/value-objects/TimecardCheck";
 import {
   isErrorWorkRow,
   readDayTimeRecords,
@@ -43,4 +44,22 @@ export function collectErrorWork(
       date: getCellText(row, "WORK_DAY"),
       errors: detectTimeRecordErrors(readDayTimeRecords(row)),
     }));
+}
+
+// Error days of a timecard page, or null when the page has no timecard (the login page
+// comes back once the KOT session has expired)
+export function readTimecardErrors(page: Document, now: Date): ErrorWorkDay[] | null {
+  const tbody = page.querySelector(`${TIMECARD_TABLE_SELECTOR} > tbody`);
+  if (tbody === null) {
+    return null;
+  }
+  const rows = tbody.querySelectorAll("tr");
+  return collectErrorWork(rows, findCrossMidnightRow(rows, now));
+}
+
+// Reads a timecard fetched in the background. Needs DOMParser, which Chrome's service worker
+// lacks, so Chrome runs this in the offscreen document
+export function checkTimecardHtml(html: string, now: Date): TimecardCheck {
+  const errors = readTimecardErrors(new DOMParser().parseFromString(html, "text/html"), now);
+  return errors === null ? { kind: "loggedOut" } : { kind: "checked", errorDays: errors.length };
 }

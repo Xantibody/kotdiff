@@ -1,4 +1,7 @@
 export const DASHBOARD_DATA_KEY = "kotdiff_dashboard_data";
+export const ERROR_CHECK_KEY = "kotdiff_error_check";
+// Connection between Chrome's service worker and the offscreen document that reads the timecard
+export const TIMECARD_PORT_NAME = "kotdiff-timecard";
 
 export const KOT_URL = "https://s2.ta.kingoftime.jp/admin";
 export const KOT_URL_PATTERN = "*://*.kingoftime.jp/*";

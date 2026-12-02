@@ -29,6 +29,7 @@ export default defineConfig({
   environments: {
     content: script("src/content.ts", "content"),
     background: script("src/background.ts", "background"),
+    offscreen: script("src/offscreen.ts", "offscreen"),
     client: script("src/dashboard/index.tsx", "dashboard"),
   },
 
@@ -233,7 +234,7 @@ export default defineConfig({
       {
         // entry point は top-level で起動するのが役割。vitest の require-hook はテストの
         // セットアップを hook に入れさせる規則で、拡張の起動処理には当てはまらない
-        files: ["src/content.ts", "src/background.ts"],
+        files: ["src/content.ts", "src/background.ts", "src/offscreen.ts"],
         rules: {
           "jest/require-hook": "off",
           "vitest/require-hook": "off",
