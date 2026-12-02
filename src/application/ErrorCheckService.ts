@@ -135,9 +135,20 @@ export function createErrorCheckService(deps: ErrorCheckDeps): ErrorCheckService
     await show({ kind: "checked", errorDays: msg.errorDays });
     await log("info", SOURCE.page, checkedMessage(msg.errorDays));
     if (msg.timecardUrl === null) {
-      // The page's address has no session token to fetch with, so the background check
-      // cannot use it. The address says which KOT page it was
-      await log("error", SOURCE.page, `No session token in this page's URL: ${msg.pageUrl}`);
+      // The background check cannot fetch with this page's address. That is only a problem
+      // when no earlier page gave one; the address says which KOT page it was
+      const { timecardUrl: saved } = await storage.getErrorCheck();
+      await (saved === null
+        ? log(
+            "error",
+            SOURCE.page,
+            `This page's URL does not open the timecard again: ${msg.pageUrl}`,
+          )
+        : log(
+            "info",
+            SOURCE.page,
+            `Kept the saved timecard URL. This page's URL does not open the timecard: ${msg.pageUrl}`,
+          ));
       return;
     }
     await storage.setTimecardUrl(msg.timecardUrl);

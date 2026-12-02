@@ -205,6 +205,23 @@ describe("ErrorCheckService", () => {
       ]);
     });
 
+    // KOT returns to the timecard by a form after an edit, and that page's URL has no query
+    test("a KOT page whose URL cannot be fetched keeps the saved URL without an error", async () => {
+      expect.hasAssertions();
+      const deps = fakes({ settings: { timecardUrl: TIMECARD_URL } });
+      createErrorCheckService(deps).init();
+      receive(deps, viewed(null, 0));
+      await settle();
+      expect(deps.storage.setTimecardUrl).not.toHaveBeenCalled();
+      expect(logged(deps).at(-1)).toStrictEqual(
+        expect.objectContaining({
+          level: "info",
+          message:
+            "Kept the saved timecard URL. This page's URL does not open the timecard: https://s2.ta.kingoftime.jp/independent/x",
+        }),
+      );
+    });
+
     test("a KOT page without a session token says which page it was", async () => {
       expect.hasAssertions();
       const deps = fakes();
@@ -214,7 +231,8 @@ describe("ErrorCheckService", () => {
       expect(logged(deps)).toContainEqual(
         expect.objectContaining({
           level: "error",
-          message: "No session token in this page's URL: https://s2.ta.kingoftime.jp/independent/x",
+          message:
+            "This page's URL does not open the timecard again: https://s2.ta.kingoftime.jp/independent/x",
         }),
       );
     });
