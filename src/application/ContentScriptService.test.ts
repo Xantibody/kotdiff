@@ -513,6 +513,24 @@ describe("ContentScriptService", () => {
       });
     });
 
+    // KOT lets the company choose the columns. Without these two the numbers would all be
+    // wrong (every day unworked), so the banner says what is missing instead
+    describe("a table without the columns the diff needs", () => {
+      test("names the missing column and shows no numbers", () => {
+        const { storage, messaging } = setup();
+        const table = createKotTable();
+        table.querySelector('td[data-ht-sort-index="ALL_WORK_MINUTE"]')?.remove();
+        mountKotTable(table);
+
+        createContentScriptService(storage, messaging, createMockTimer()).run();
+
+        expect(bannerText()).toBe(
+          "⚠ KotDiff: 勤怠の表に「労働合計」の列が無いので、差分を計算できません。KOT の表示項目を確かめてください",
+        );
+        expect(storage.setDashboardData).not.toHaveBeenCalled();
+      });
+    });
+
     test("scrapes statutory overtime from flex summary table into dashboard data", () => {
       const { storage, messaging } = setup();
       mountKotTable();

@@ -2,9 +2,9 @@ import type { StoragePort } from "../infrastructure/chrome/ports/StoragePort";
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
 import { accumulateRows } from "../domain/aggregates/WorkMonth";
 import type { AccumulateResult, RowInput } from "../domain/aggregates/WorkMonth";
-import { buildBannerLines, buildErrorWorkNotice } from "./BannerInfo";
+import { buildBannerLines, buildErrorWorkNotice, buildMissingColumnsLine } from "./BannerInfo";
 import type { BannerData, ErrorWorkDay } from "./BannerInfo";
-import { isThisMonthTimecard } from "./TimecardTable";
+import { isThisMonthTimecard, missingColumns } from "./TimecardTable";
 import {
   collectErrorWork,
   crossMidnightDataOf,
@@ -105,6 +105,12 @@ function reportTimecard(messaging: MessagingPort, thisMonth: boolean, errorDays:
     .catch(console.error);
 }
 
+function renderMissingColumns(table: HTMLTableElement, labels: readonly string[]): void {
+  const banner = createBannerElement();
+  renderBannerLine(buildMissingColumnsLine(labels), banner);
+  table.parentElement?.insertBefore(banner, table);
+}
+
 // Saves the month for the dashboard on every injection of this month's timecard.
 // The dashboard keeps one month, so another month's page is not saved
 function saveDashboardData(
@@ -195,6 +201,11 @@ export function createContentScriptService(
     injectStyles();
 
     const rows = tbody.querySelectorAll("tr");
+    const missing = missingColumns(rows);
+    if (missing.length > 0) {
+      renderMissingColumns(table, missing);
+      return;
+    }
 
     // Add diff header
     const headerRow = thead.querySelector("tr");
