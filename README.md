@@ -181,6 +181,9 @@ programs.firefox.profiles.<profile>.extensions.packages = [
 
 - Node.js 22（22.18 以降）
 - pnpm 10
+- typos（`pnpm lint:typos`）と agent-browser（`pnpm e2e`）
+
+`nix develop`（または direnv）で入る devShell にはすべて揃っている。CI も同じ flake の `toolchain` を使う。
 
 lint・フォーマット・型チェック・テスト・ビルドは [Vite+](https://viteplus.dev/)（`vite-plus` パッケージの `vp` コマンド）で行う。
 
@@ -200,11 +203,16 @@ pnpm run build
 | `pnpm build` | 全コンポーネントをビルド |
 | `pnpm test` | テストをウォッチモードで実行（`vp test`）|
 | `pnpm test:run` | テストを1回実行 |
-| `pnpm lint` | `src/` を lint し、型もチェック（`vp lint`）|
-| `pnpm fmt` | `src/` と `vite.config.ts` をフォーマット（`vp fmt`）|
+| `pnpm lint` | `src/` と `e2e/` を lint し、型もチェック（`vp lint`）|
+| `pnpm lint:typos` | 英単語の綴りを確かめる（`typos`）|
+| `pnpm knip` | 使われていないファイル・export・依存を探す |
+| `pnpm fmt` | `src/`・`e2e/`・`vite.config.ts` をフォーマット（`vp fmt`）|
 | `pnpm typecheck` | 型チェックだけを実行（`vp check`）|
-| `pnpm verify` | fmt:check + lint + typecheck + test:run を一括実行 |
+| `pnpm verify` | fmt:check + lint + lint:typos + typecheck + knip + test:run を一括実行 |
+| `pnpm e2e` | ビルドした拡張を Chrome に読み込み、合成した KOT の画面とダッシュボードを確かめる。CI では走らないので、リリース前に手元で 1 度走らせる |
 | `pnpm package:local` | ローカル用 zip / xpi を生成 |
+
+PR の CI はビルドした zip / xpi を artifact `extensions` として 7 日間残す。手元でビルドせずに PR の版を試せる。
 
 ### ローカル検証
 
