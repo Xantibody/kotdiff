@@ -26,7 +26,7 @@ function fakes(entries: readonly ErrorCheckLogEntry[] = []): DebugDeps {
     storage: {
       getErrorCheck: vi
         .fn<DebugDeps["storage"]["getErrorCheck"]>()
-        .mockResolvedValue({ enabled: true, timecardUrl: TIMECARD_URL }),
+        .mockResolvedValue({ enabled: true, timecardUrl: TIMECARD_URL, errorWork: [] }),
     },
     log: {
       read: vi.fn<DebugDeps["log"]["read"]>().mockResolvedValue(entries),

@@ -68,8 +68,12 @@ export function createErrorCheckService(deps: ErrorCheckDeps): ErrorCheckService
     await deps.log.append({ at: deps.now().toISOString(), level, source, message });
   }
 
+  // The badge shows the count; the popup lists the days
   async function show(check: TimecardCheck): Promise<void> {
     await action.setBadge(errorBadge(check));
+    if (check.kind === "checked") {
+      await storage.setErrorWork(check.errorWork);
+    }
   }
 
   async function checkNow(source: string): Promise<void> {

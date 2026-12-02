@@ -11,14 +11,17 @@ interface FakeOptions {
   readonly enabled?: boolean;
   readonly granted?: boolean;
   readonly entries?: readonly ErrorCheckLogEntry[];
+  readonly errorWork?: readonly string[];
 }
 
 function fakes(options: FakeOptions = {}): PopupDeps {
   return {
     storage: {
-      getErrorCheck: vi
-        .fn<PopupDeps["storage"]["getErrorCheck"]>()
-        .mockResolvedValue({ enabled: options.enabled ?? false, timecardUrl: null }),
+      getErrorCheck: vi.fn<PopupDeps["storage"]["getErrorCheck"]>().mockResolvedValue({
+        enabled: options.enabled ?? false,
+        timecardUrl: null,
+        errorWork: options.errorWork ?? [],
+      }),
     },
     log: {
       read: vi.fn<PopupDeps["log"]["read"]>().mockResolvedValue(options.entries ?? []),
@@ -142,5 +145,45 @@ describe("Popup", () => {
     await expect(
       screen.findByText(/確認できませんでした。詳しくはデバッグ画面を見てください/u),
     ).resolves.toBeDefined();
+  });
+
+  test("lists the error days of the last check, one line each", async () => {
+    expect.hasAssertions();
+    render(
+      <Popup
+        deps={fakes({
+          errorWork: ["12/04（金） 09:00 出勤の退勤打刻がない", "12/05（土） 打刻がない"],
+        })}
+      />,
+    );
+    await expect(screen.findByText("エラー勤務 2日")).resolves.toBeDefined();
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toStrictEqual([
+      "12/04（金） 09:00 出勤の退勤打刻がない",
+      "12/05（土） 打刻がない",
+    ]);
+  });
+
+  test("shows no list when the last check found no error days", async () => {
+    expect.hasAssertions();
+    render(<Popup deps={fakes()} />);
+    await errorCheckSwitch();
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  test("updates the list when a check finishes while the popup is open", async () => {
+    expect.hasAssertions();
+    const deps = fakes();
+    render(<Popup deps={deps} />);
+    await errorCheckSwitch();
+    vi.mocked(deps.storage.getErrorCheck).mockResolvedValue({
+      enabled: true,
+      timecardUrl: null,
+      errorWork: ["12/04（金） 打刻がない"],
+    });
+    const onLogChanged = vi.mocked(deps.log.onChanged).mock.calls[0]?.[0];
+    onLogChanged?.([
+      { at: "2026-12-02T03:00:00.000Z", level: "info", source: "alarm", message: "x" },
+    ]);
+    await expect(screen.findByText("エラー勤務 1日")).resolves.toBeDefined();
   });
 });

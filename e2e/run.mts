@@ -214,8 +214,10 @@ async function checkEmptyStatutoryOvertime(extension: string, url: string): Prom
 async function badgeAfterCheck(timecardUrl: string, expected: string): Promise<string | undefined> {
   const { badge } = await evaluate(`(async () => {
     await chrome.action.setBadgeText({ text: "" });
+    // Keeps what the checks saved before, as the extension's own writes do
+    const { kotdiff_error_check: saved } = await chrome.storage.local.get("kotdiff_error_check");
     await chrome.storage.local.set({
-      kotdiff_error_check: { enabled: true, timecardUrl: ${JSON.stringify(timecardUrl)} },
+      kotdiff_error_check: { ...saved, enabled: true, timecardUrl: ${JSON.stringify(timecardUrl)} },
     });
     await chrome.alarms.create("kotdiff-error-check", { when: Date.now() });
     const deadline = Date.now() + 10000;
@@ -273,6 +275,9 @@ async function checkDebugLog(extension: string): Promise<void> {
   await browser("open", `${base}/popup.html`);
   const [state] = await textsOf('[role="switch"][aria-checked="true"]', 1);
   check("ポップアップのスイッチは ON", state === undefined ? "OFF" : "ON", "ON");
+  // The login page that came last keeps the days the check before it found
+  const [day] = await textsOf("section li", 1);
+  check("ポップアップのエラー勤務", day, "12/04（金） 09:00 出勤の退勤打刻がない");
   const [last] = await textsOf("section p.text-red-600", 1);
   // The line starts with the time of the entry, which differs on each run
   check(

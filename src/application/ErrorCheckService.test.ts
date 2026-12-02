@@ -33,15 +33,19 @@ function fakeTimecard(check: TimecardCheck | null): ErrorCheckDeps["timecard"] {
 function fakes(options: FakeOptions = {}): ErrorCheckDeps {
   return {
     storage: {
-      getErrorCheck: vi
-        .fn<ErrorCheckDeps["storage"]["getErrorCheck"]>()
-        .mockResolvedValue({ enabled: false, timecardUrl: null, ...options.settings }),
+      getErrorCheck: vi.fn<ErrorCheckDeps["storage"]["getErrorCheck"]>().mockResolvedValue({
+        enabled: false,
+        timecardUrl: null,
+        errorWork: [],
+        ...options.settings,
+      }),
       setErrorCheckEnabled: vi
         .fn<ErrorCheckDeps["storage"]["setErrorCheckEnabled"]>()
         .mockResolvedValue(undefined),
       setTimecardUrl: vi
         .fn<ErrorCheckDeps["storage"]["setTimecardUrl"]>()
         .mockResolvedValue(undefined),
+      setErrorWork: vi.fn<ErrorCheckDeps["storage"]["setErrorWork"]>().mockResolvedValue(undefined),
     },
     alarms: {
       ensure: vi.fn<ErrorCheckDeps["alarms"]["ensure"]>().mockResolvedValue(undefined),
@@ -132,6 +136,8 @@ describe("ErrorCheckService", () => {
     fireAlarm(deps);
     await settle();
     expect(deps.action.setBadge).toHaveBeenCalledWith(expect.objectContaining({ text: "2" }));
+    // The popup lists them
+    expect(deps.storage.setErrorWork).toHaveBeenCalledWith([DAY1, DAY2]);
   });
 
   test("shows the logged-out badge before any KOT page was opened", async () => {
@@ -165,6 +171,7 @@ describe("ErrorCheckService", () => {
     await settle();
     expect(deps.storage.setTimecardUrl).toHaveBeenCalledWith(TIMECARD_URL);
     expect(deps.action.setBadge).toHaveBeenCalledWith(expect.objectContaining({ text: "1" }));
+    expect(deps.storage.setErrorWork).toHaveBeenCalledWith([DAY1]);
   });
 
   test("a KOT page without a session token keeps the saved URL", async () => {

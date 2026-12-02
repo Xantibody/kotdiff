@@ -41,10 +41,26 @@ function LastEntry({ entry }: { readonly entry: ErrorCheckLogEntry }): ReactElem
   return <p className="mt-1 text-xs text-gray-500">最終確認 {time}</p>;
 }
 
+// The days the last check found, in the banner's wording, so the user knows which to fix
+// without opening KOT
+function ErrorWorkList({ days }: { readonly days: readonly string[] }): ReactElement {
+  return (
+    <section className="border-t border-gray-100 px-4 py-3">
+      <h2 className="mb-1 text-xs font-semibold text-red-600">エラー勤務 {days.length}日</h2>
+      <ul className="space-y-0.5 text-xs text-gray-700">
+        {days.map((day) => (
+          <li key={day}>{day}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
   // null until the saved setting is read, so the switch does not flip after opening
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [last, setLast] = useState<ErrorCheckLogEntry | undefined>(undefined);
+  const [errorWork, setErrorWork] = useState<readonly string[]>([]);
 
   useEffect(() => {
     const load = async (): Promise<void> => {
@@ -53,12 +69,19 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
         deps.log.read(),
       ]);
       setEnabled(settings.enabled);
+      setErrorWork(settings.errorWork);
       setLast(entries.at(-1));
     };
     void load();
-    // Turning the check on runs one check; its result arrives while the popup is open
+    const reloadErrorWork = async (): Promise<void> => {
+      const settings = await deps.storage.getErrorCheck();
+      setErrorWork(settings.errorWork);
+    };
+    // Turning the check on runs one check; its result arrives while the popup is open. Each
+    // check ends with a log line, written after the error days were saved
     return deps.log.onChanged((entries) => {
       setLast(entries.at(-1));
+      void reloadErrorWork();
     });
   }, [deps]);
 
@@ -120,6 +143,7 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
           />
         </div>
       </section>
+      {errorWork.length > 0 && <ErrorWorkList days={errorWork} />}
       <footer className="border-t border-gray-100 p-2">
         <button
           type="button"
