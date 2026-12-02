@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>KING OF TIME 勤怠管理 - e2e fixture</title>
+  </head>
+  <body>
+    <!--
+      KOT の月別勤怠画面のうち、拡張が読む部分だけを残した合成ページ。
+      マークアップ (クラス名・data-ht-sort-index・セルの中の <p>) は保存した
+      KOT のページから写し、日付と時間は作った値にしてある (実際の勤怠は入れない)。
+      どの行も今日の日付ではないので、勤務中の行の推定は働かない。
+    -->
+
+    <!--
+      フレックスタイム集計 [残業時間詳細]。基準外労働時間 2.00 = 2 時間。
+      日別の 実績−所定 の合計 (1:30) とわざと違う値にして、残業がどちらから来たかを見分ける
+    -->
+    <div class="htBlock-normalTable specific-table">
+      <table class="specific-table_1200">
+        <thead>
+          <tr>
+            <th><p>当月の基準時間</p></th>
+            <th><p>基準内労働時間</p></th>
+            <th><p>基準外労働時間</p></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>144.00</td>
+            <td>32.00</td>
+            <td>2.00</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 日数集計。残数の表記を持つ有休だけが休暇残数として読まれる -->
+    <div class="htBlock-autoNewLineTable specific-autoNewLineTable">
+      <ul class="specific-daysCount_1">
+        <li>
+          <label class="work_count">平日</label>
+          <div class="work_count">3.0</div>
+        </li>
+        <li>
+          <label class="holiday_count">有休</label>
+          <div class="holiday_count">1.0 (残&nbsp;9.0 )</div>
+        </li>
+      </ul>
+    </div>
+
+    <h4 class="htBlock-box_subTitle">日別データ</h4>
+    <div class="htBlock-adjastableTableF" style="display: block">
+      <div class="htBlock-adjastableTableF_inner">
+        <table>
+          <thead>
+            <tr>
+              <th data-ht-sort-index="WORK_DAY"><p>日付</p></th>
+              <th data-ht-sort-index="SCHEDULE"><p>スケジュール</p></th>
+              <th data-ht-sort-index="WORK_DAY_TYPE">
+                <p>勤務日<br />種別</p>
+              </th>
+              <th data-ht-sort-index="START_TIMERECORD"><p>出勤</p></th>
+              <th data-ht-sort-index="END_TIMERECORD"><p>退勤</p></th>
+              <th data-ht-sort-index="REST_START_TIMERECORD">
+                <p>休憩<br />開始</p>
+              </th>
+              <th data-ht-sort-index="REST_END_TIMERECORD">
+                <p>休憩<br />終了</p>
+              </th>
+              <th data-ht-sort-index="FIXED_WORK_MINUTE"><p>所定</p></th>
+              <th data-ht-sort-index="OVERTIME_WORK_MINUTE"><p>残業</p></th>
+              <th data-ht-sort-index="NIGHT_WORK_MINUTE">
+                <p>深夜<br />所定</p>
+              </th>
+              <th data-ht-sort-index="REST_MINUTE"><p>休憩</p></th>
+              <th data-ht-sort-index="ALL_WORK_MINUTE">
+                <p>労働<br />合計</p>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- 公休の日曜。勤務日に数えない -->
+            <tr id="row-0201">
+              <td
+                class="htBlock-scrollTable_day htBlock-scrollTable_sunday"
+                data-ht-sort-index="WORK_DAY"
+              >
+                <p>02/01（日）</p>
+              </td>
+              <td data-ht-sort-index="SCHEDULE"><p>複数回休憩(公休)</p></td>
+              <td data-ht-sort-index="WORK_DAY_TYPE"><p>法定休日</p></td>
+              <td data-ht-sort-index="START_TIMERECORD"><p></p></td>
+              <td data-ht-sort-index="END_TIMERECORD"><p></p></td>
+              <td data-ht-sort-index="REST_START_TIMERECORD"><p></p></td>
+              <td data-ht-sort-index="REST_END_TIMERECORD"><p></p></td>
+              <td data-ht-sort-index="FIXED_WORK_MINUTE"><p></p></td>
+              <td data-ht-sort-index="OVERTIME_WORK_MINUTE"><p></p></td>
+              <td data-ht-sort-index="NIGHT_WORK_MINUTE"><p></p></td>
+              <td data-ht-sort-index="REST_MINUTE"><p></p></td>
+              <td data-ht-sort-index="ALL_WORK_MINUTE"><p></p></td>
+            </tr>
+            <!-- 8 時間ちょうど。累計差分 +0:00 -->
+            <tr id="row-0202">
+              <td class="htBlock-scrollTable_day" data-ht-sort-index="WORK_DAY">
+                <p>02/02（月）</p>
+              </td>
+              <td data-ht-sort-index="SCHEDULE"><p>通常勤務</p></td>
+              <td data-ht-sort-index="WORK_DAY_TYPE"><p>平日</p></td>
+              <td data-ht-sort-index="START_TIMERECORD">
+                <p>
+                  <span><span class="specific-normal_record_sign">A</span></span
+                  >09:00<br />
+                </p>
+              </td>
+              <td data-ht-sort-index="END_TIMERECORD">
+                <p>
+                  <span><span class="specific-normal_record_sign">A</span></span
+                  >18:00<br />
+                </p>
+              </td>
+              <td data-ht-sort-index="REST_START_TIMERECORD">
+                <p>12:00<br /></p>
+              </td>
+              <td data-ht-sort-index="REST_END_TIMERECORD">
+                <p>13:00<br /></p>
+              </td>
+              <td data-ht-sort-index="FIXED_WORK_MINUTE"><p>8.00</p></td>
+              <td data-ht-sort-index="OVERTIME_WORK_MINUTE"><p></p></td>
+              <td data-ht-sort-index="NIGHT_WORK_MINUTE"><p></p></td>
+              <td data-ht-sort-index="REST_MINUTE"><p>1.00</p></td>
+              <td data-ht-sort-index="ALL_WORK_MINUTE"><p>8.00</p></td>
+            </tr>
+            <!-- 9 時間 30 分。累計差分 +1:30 -->
+            <tr id="row-0203">
+              <td class="htBlock-scrollTable_day" data-ht-sort-index="WORK_DAY">
+                <p>02/03（火）</p>
+              </td>
+              <td data-ht-sort-index="SCHEDULE"><p>通常勤務</p></td>
+              <td data-ht-sort-index="WORK_DAY_TYPE"><p>平日</p></td>
+              <td data-ht-sort-index="START_TIMERECORD">
+                <p>
+                  <span><span class="specific-normal_record_sign">A</span></span
+                  >09:00<br />
+                </p>
+              </td>
+              <td data-ht-sort-index="END_TIMERECORD">
+                <p>
+                  <span><span class="specific-normal_record_sign">A</span></span
+                  >19:30<br />
+                </p>
+              </td>
+              <td data-ht-sort-index="REST_START_TIMERECORD">
+                <p>12:00<br /></p>
+              </td>
+              <td data-ht-sort-index="REST_END_TIMERECORD">
+                <p>13:00<br /></p>
+              </td>
+              <td data-ht-sort-index="FIXED_WORK_MINUTE"><p>8.00</p></td>
+              <td data-ht-sort-index="OVERTIME_WORK_MINUTE"><p>1.30</p></td>
+              <td data-ht-sort-index="NIGHT_WORK_MINUTE"><p></p></td>
+              <td data-ht-sort-index="REST_MINUTE"><p>1.00</p></td>
+              <td data-ht-sort-index="ALL_WORK_MINUTE"><p>9.30</p></td>
+            </tr>
+            <!-- 6 時間 30 分で休憩 30 分。6 時間を超えると 45 分要るので休憩セルが警告色になる。累計差分 +0:00 -->
+            <tr id="row-0204">
+              <td class="htBlock-scrollTable_day" data-ht-sort-index="WORK_DAY">
+                <p>02/04（水）</p>
+              </td>
+              <td data-ht-sort-index="SCHEDULE"><p>通常勤務</p></td>
+              <td data-ht-sort-index="WORK_DAY_TYPE"><p>平日</p></td>
+              <td data-ht-sort-index="START_TIMERECORD">
+                <p>
+                  <span><span class="specific-normal_record_sign">A</span></span
+                  >10:00<br />
+                </p>
+              </td>
+              <td data-ht-sort-index="END_TIMERECORD">
+                <p>
+                  <span><span class="specific-normal_record_sign">A</span></span
+                  >17:00<br />
+                </p>
+              </td>
+              <td data-ht-sort-index="REST_START_TIMERECORD">
+                <p>12:00<br /></p>
+              </td>
+              <td data-ht-sort-index="REST_END_TIMERECORD">
+                <p>12:30<br /></p>
+              </td>
+              <td data-ht-sort-index="FIXED_WORK_MINUTE"><p>6.30</p></td>
+              <td data-ht-sort-index="OVERTIME_WORK_MINUTE"><p></p></td>
+              <td data-ht-sort-index="NIGHT_WORK_MINUTE"><p></p></td>
+              <td data-ht-sort-index="REST_MINUTE"><p>0.30</p></td>
+              <td data-ht-sort-index="ALL_WORK_MINUTE"><p>6.30</p></td>
+            </tr>
+            <!-- まだ打刻のない平日。差分は空で、残り日数に数える -->
+            <tr id="row-0205">
+              <td class="htBlock-scrollTable_day" data-ht-sort-index="WORK_DAY">
+                <p>02/05（木）</p>
+              </td>
+              <td data-ht-sort-index="SCHEDULE"><p>通常勤務</p></td>
+              <td data-ht-sort-index="WORK_DAY_TYPE"><p>平日</p></td>
+              <td data-ht-sort-index="START_TIMERECORD"><p></p></td>
+              <td data-ht-sort-index="END_TIMERECORD"><p></p></td>
+              <td data-ht-sort-index="REST_START_TIMERECORD"><p></p></td>
+              <td data-ht-sort-index="REST_END_TIMERECORD"><p></p></td>
+              <td data-ht-sort-index="FIXED_WORK_MINUTE"><p></p></td>
+              <td data-ht-sort-index="OVERTIME_WORK_MINUTE"><p></p></td>
+              <td data-ht-sort-index="NIGHT_WORK_MINUTE"><p></p></td>
+              <td data-ht-sort-index="REST_MINUTE"><p></p></td>
+              <td data-ht-sort-index="ALL_WORK_MINUTE"><p></p></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </body>
+</html>

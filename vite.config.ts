@@ -267,6 +267,31 @@ export default defineConfig({
         },
       },
       {
+        // e2e は拡張ではなく、ブラウザを外から動かす Node のスクリプト
+        files: ["e2e/**"],
+        rules: {
+          // ブラウザで動くコードに Node の標準モジュールを入れさせない規則で、Node で動くここには当てはまらない
+          "import/no-nodejs-modules": "off",
+          // unicorn/prefer-top-level-await と正反対の規則で、両方は守れない。このスクリプトは
+          // node で直に実行するだけで、require(esm) で読み込まれることがないので top-level await を取る
+          "node/no-top-level-await": "off",
+          // HTTP サーバーの応答は書き込むのが役割。src と同じく、書き換えが役割の型を除く
+          "typescript/prefer-readonly-parameter-types": [
+            "error",
+            {
+              treatMethodsAsReadonly: true,
+              allow: [
+                {
+                  from: "package",
+                  package: "@types/node",
+                  name: ["IncomingMessage", "ServerResponse"],
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
         // 型定義ファイルでは declaration merging のため interface が必須で、
         // モジュール拡張のための副作用 import も必要
         files: ["**/*.d.ts"],
