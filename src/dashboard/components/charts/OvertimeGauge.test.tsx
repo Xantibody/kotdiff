@@ -5,7 +5,7 @@ import { defined } from "../../../test-utils";
 
 vi.setConfig({ testTimeout: 5000 });
 
-/** Extracts the start/end coordinates from an SVG arc path ("M x y A rx ry rot laf swf x y"). */
+/** Extracts the start/end coordinates from an SVG arc path ("M x y A rx ry rotation large-arc sweep x y"). */
 function extractArcEndpoints(d: string): { x: number; y: number }[] {
   const groups =
     /^M (?<x1>-?[\d.]+) (?<y1>-?[\d.]+) A -?[\d.]+ -?[\d.]+ \d \d \d (?<x2>-?[\d.]+) (?<y2>-?[\d.]+)$/u.exec(

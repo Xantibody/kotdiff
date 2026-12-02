@@ -1,0 +1,9 @@
+# コード・コメント・文字列の英単語の綴りを見る。ASCII 以外の文字は無視される
+[files]
+extend-exclude = ["pnpm-lock.yaml", "flake.lock"]
+
+[default.extend-words]
+# KOT が打刻エラーの日に付けるクラス名 specific-uncomplete。KOT の綴りに合わせる
+uncomplete = "uncomplete"
+# th 要素の複数形
+ths = "ths"
