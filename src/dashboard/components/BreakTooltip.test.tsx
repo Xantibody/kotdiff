@@ -7,30 +7,30 @@ vi.setConfig({ testTimeout: 5000 });
 describe("BreakTooltip", () => {
   test("renders a dash when breakTime is null", () => {
     render(<BreakTooltip breakTime={null} expectedBreak={0} breakStarts={[]} breakEnds={[]} />);
-    expect(screen.getByText("-")).toBeInTheDocument();
+    expect(screen.getByText("-")).toBeInstanceOf(Element);
   });
 
   test("renders formatted break time when breakTime is provided with no pairs", () => {
     render(<BreakTooltip breakTime={1} expectedBreak={0} breakStarts={[]} breakEnds={[]} />);
     // 1 hour formatted as HM => "1:00"
-    expect(screen.getByText("1:00")).toBeInTheDocument();
+    expect(screen.getByText("1:00")).toBeInstanceOf(Element);
   });
 
   test("renders expected break alongside actual break", () => {
     render(<BreakTooltip breakTime={0.75} expectedBreak={1} breakStarts={[]} breakEnds={[]} />);
-    expect(screen.getByText("0:45")).toBeInTheDocument();
-    expect(screen.getByText("/ 想定 1:00")).toBeInTheDocument();
+    expect(screen.getByText("0:45")).toBeInstanceOf(Element);
+    expect(screen.getByText("/ 想定 1:00")).toBeInstanceOf(Element);
   });
 
   test("renders expected break with a dash when no break was taken", () => {
     render(<BreakTooltip breakTime={null} expectedBreak={0.75} breakStarts={[]} breakEnds={[]} />);
-    expect(screen.getByText("-")).toBeInTheDocument();
-    expect(screen.getByText("/ 想定 0:45")).toBeInTheDocument();
+    expect(screen.getByText("-")).toBeInstanceOf(Element);
+    expect(screen.getByText("/ 想定 0:45")).toBeInstanceOf(Element);
   });
 
   test("omits expected break when it is zero", () => {
     render(<BreakTooltip breakTime={0.5} expectedBreak={0} breakStarts={[]} breakEnds={[]} />);
-    expect(screen.queryByText(/想定/u)).not.toBeInTheDocument();
+    expect(screen.queryByText(/想定/u)).toBeNull();
   });
 
   test("renders expected break together with tooltip pairs", () => {
@@ -42,8 +42,8 @@ describe("BreakTooltip", () => {
         breakEnds={["13:00"]}
       />,
     );
-    expect(screen.getByText("/ 想定 1:00")).toBeInTheDocument();
-    expect(screen.getByText("12:00 ~ 13:00")).toBeInTheDocument();
+    expect(screen.getByText("/ 想定 1:00")).toBeInstanceOf(Element);
+    expect(screen.getByText("12:00 ~ 13:00")).toBeInstanceOf(Element);
   });
 
   test("renders break time with tooltip span when pairs exist", () => {
@@ -57,14 +57,14 @@ describe("BreakTooltip", () => {
     );
     // The outer span with group class should be present
     const groupSpan = container.querySelector("span.group");
-    expect(groupSpan).toBeInTheDocument();
+    expect(groupSpan).not.toBeNull();
     // formatBreakPairs uses " ~ " separator
-    expect(screen.getByText("12:00 ~ 13:00")).toBeInTheDocument();
+    expect(screen.getByText("12:00 ~ 13:00")).toBeInstanceOf(Element);
   });
 
   test("renders break time of zero as 0:00", () => {
     render(<BreakTooltip breakTime={0} expectedBreak={0} breakStarts={[]} breakEnds={[]} />);
-    expect(screen.getByText("0:00")).toBeInTheDocument();
+    expect(screen.getByText("0:00")).toBeInstanceOf(Element);
   });
 
   test("renders multiple break pairs in tooltip", () => {
@@ -76,7 +76,7 @@ describe("BreakTooltip", () => {
         breakEnds={["11:00", "16:00"]}
       />,
     );
-    expect(screen.getByText("10:00 ~ 11:00")).toBeInTheDocument();
-    expect(screen.getByText("15:00 ~ 16:00")).toBeInTheDocument();
+    expect(screen.getByText("10:00 ~ 11:00")).toBeInstanceOf(Element);
+    expect(screen.getByText("15:00 ~ 16:00")).toBeInstanceOf(Element);
   });
 });

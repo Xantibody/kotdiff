@@ -37,7 +37,6 @@ export default defineConfig({
     globals: true,
     // デフォルト除外(**/node_modules/** 等)を上書きせず追加する
     exclude: [...configDefaults.exclude, ".direnv/**", ".claude/**"],
-    setupFiles: ["./src/test-setup.ts"],
     // テストごとにモックの呼び出し記録を消す (各テストの beforeEach で vi.clearAllMocks しない)
     clearMocks: true,
   },
@@ -246,7 +245,6 @@ export default defineConfig({
           "**/*.test.ts",
           "**/*.test.tsx",
           "src/test-utils.ts",
-          "src/test-setup.ts",
           "src/dashboard/test-helpers.ts",
         ],
         rules: {
@@ -256,8 +254,6 @@ export default defineConfig({
           "jest/require-hook": "off",
           // Node 標準モジュール (fs 等) はテストでのみ使用する
           "import/no-nodejs-modules": "off",
-          // 副作用 import (テストセットアップ) を許容する
-          "import/no-unassigned-import": "off",
           // 空のモック関数を許容する
           "eslint/no-empty-function": "off",
           // typeof のランタイム検証を型レベル検証 (expectTypeOf) に置き換えると
