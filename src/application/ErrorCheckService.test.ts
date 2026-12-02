@@ -308,6 +308,15 @@ describe("ErrorCheckService", () => {
     expect(deps.timecard.check).toHaveBeenCalledWith(TIMECARD_URL, NOW);
   });
 
+  // Chrome drops the alarms when it updates an extension
+  test("restarts the alarm and checks once after the extension is updated", async () => {
+    expect.hasAssertions();
+    const deps = fakes({ settings: { enabled: true, timecardUrl: TIMECARD_URL } });
+    await createErrorCheckService(deps).onInstalled();
+    expect(deps.alarms.ensure).toHaveBeenCalledWith(ERROR_CHECK_ALARM, 15);
+    expect(deps.log.append).toHaveBeenCalledWith(expect.objectContaining({ source: "installed" }));
+  });
+
   test("does nothing on browser start while the check is off", async () => {
     expect.hasAssertions();
     const deps = fakes({ settings: { enabled: false, timecardUrl: TIMECARD_URL } });

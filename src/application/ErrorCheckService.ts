@@ -29,6 +29,7 @@ export interface ErrorCheckDeps {
 export interface ErrorCheckServiceInstance {
   readonly init: () => void;
   readonly onStartup: () => Promise<void>;
+  readonly onInstalled: () => Promise<void>;
 }
 
 // What started a check, as the debug page shows it. The log is written in English: it reads
@@ -38,6 +39,7 @@ const SOURCE = {
   switchOn: "turned on",
   debug: "run now",
   startup: "browser start",
+  installed: "installed",
   page: "KOT page",
   popup: "popup",
 } as const;
@@ -104,6 +106,16 @@ export function createErrorCheckService(deps: ErrorCheckDeps): ErrorCheckService
     await log("info", SOURCE.popup, "Notification turned off");
   }
 
+  // Brings the check back after the alarm and the badge were lost, when the user had it on
+  async function resume(source: string): Promise<void> {
+    const { enabled } = await storage.getErrorCheck();
+    if (!enabled) {
+      return;
+    }
+    await alarms.ensure(ERROR_CHECK_ALARM, CHECK_INTERVAL_MINUTES);
+    await checkNow(source);
+  }
+
   async function handleMessage(msg: unknown): Promise<void> {
     if (isErrorCheckSwitchMessage(msg)) {
       await (msg.enabled ? turnOn() : turnOff());
@@ -145,12 +157,12 @@ export function createErrorCheckService(deps: ErrorCheckDeps): ErrorCheckService
     // The badge is not kept across browser restarts and alarms may be dropped, so both
     // are set again here
     async onStartup() {
-      const { enabled } = await storage.getErrorCheck();
-      if (!enabled) {
-        return;
-      }
-      await alarms.ensure(ERROR_CHECK_ALARM, CHECK_INTERVAL_MINUTES);
-      await checkNow(SOURCE.startup);
+      await resume(SOURCE.startup);
+    },
+    // Chrome drops an extension's alarms when it is updated, so an update would stop the
+    // check until the next browser start
+    async onInstalled() {
+      await resume(SOURCE.installed);
     },
   };
 }

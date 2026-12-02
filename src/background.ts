@@ -42,6 +42,7 @@ errorCheck.init();
 
 chrome.runtime.onInstalled.addListener(() => {
   service.onInstalled();
+  errorCheck.onInstalled().catch(console.error);
 });
 
 chrome.runtime.onStartup.addListener(() => {
