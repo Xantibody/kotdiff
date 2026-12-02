@@ -170,6 +170,28 @@ function useFakeTimers(now: Date): void {
   });
 }
 
+// 出勤打刻あり・退勤打刻なしで日付を越えると、KOT は行をエラー勤務にする
+function mountErrorRow(dateText: string): HTMLTableElement {
+  const table = createKotTable({
+    WORK_DAY: dateText,
+    ALL_WORK_MINUTE: "",
+    START_TIMERECORD: "A\n10:13\n",
+    END_TIMERECORD: "",
+  });
+  table.querySelector('td[data-ht-sort-index="WORK_DAY"]')?.classList.add("specific-uncomplete");
+  return mountKotTable(table);
+}
+
+function bannerText(): string {
+  return document.querySelector("div.kotdiff-injected")?.textContent ?? "";
+}
+
+function errorWorkItems(): (string | null)[] {
+  return [...document.querySelectorAll("div.kotdiff-injected details li")].map(
+    (li) => li.textContent,
+  );
+}
+
 describe("ContentScriptService", () => {
   describe("run()", () => {
     test("returns early when the diff header already exists in the table", () => {
@@ -383,6 +405,52 @@ describe("ContentScriptService", () => {
       const banner = document.querySelector("div.kotdiff-injected");
       expect(banner?.textContent).toContain("あと 7:00 で貯金±0");
       expect(banner?.textContent).toContain("退勤目安 17:00");
+    });
+
+    describe("error work warning (issue #45, #52)", () => {
+      test("banner folds a past error row under its count, with the day, time and punch", () => {
+        const { storage, messaging } = setup();
+        // JST 07/03 10:00 (UTC 表記でタイムゾーン非依存にする)
+        useFakeTimers(new Date("2026-07-03T01:00:00Z"));
+        mountErrorRow("07/01（水）");
+
+        createContentScriptService(storage, messaging, createMockTimer()).run();
+
+        expect(document.querySelector("div.kotdiff-injected details summary")?.textContent).toBe(
+          "⚠ エラー勤務 1日は修正されるまで時間貯金に反映されません",
+        );
+        expect(errorWorkItems()).toStrictEqual(["07/01（水） 10:13 出勤の退勤打刻がない"]);
+      });
+
+      test("a row still being worked across midnight is not an error", () => {
+        const { storage, messaging } = setup();
+        // JST 07/03 00:08 — 07/02 から勤務を続けている
+        useFakeTimers(new Date("2026-07-02T15:08:00Z"));
+        mountErrorRow("07/02（木）");
+
+        createContentScriptService(storage, messaging, createMockTimer()).run();
+
+        expect(bannerText()).not.toContain("エラー勤務");
+      });
+
+      test("yesterday's open row is an error once today's row has a clock-in", () => {
+        const { storage, messaging } = setup();
+        // JST 07/03 10:00 — 今日 09:00 に出勤済みなので、前日行は退勤打刻の漏れ
+        useFakeTimers(new Date("2026-07-03T01:00:00Z"));
+        const table = mountErrorRow("07/02（木）");
+        table.querySelector("tbody")?.append(
+          createKotRow({
+            WORK_DAY: "07/03（金）",
+            ALL_WORK_MINUTE: "",
+            START_TIMERECORD: "A\n09:00\n",
+            END_TIMERECORD: "",
+          }),
+        );
+
+        createContentScriptService(storage, messaging, createMockTimer()).run();
+
+        expect(errorWorkItems()).toStrictEqual(["07/02（木） 10:13 出勤の退勤打刻がない"]);
+      });
     });
 
     test("scrapes statutory overtime from flex summary table into dashboard data", () => {

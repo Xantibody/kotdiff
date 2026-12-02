@@ -1,5 +1,9 @@
 import { formatHM, formatDiff, isDiffNegative } from "../domain/value-objects/WorkDuration";
 import { DEFAULT_EXPECTED_HOURS, OVERTIME_LIMIT } from "../domain/constants";
+import type {
+  TimeRecordError,
+  TimeRecordErrorKind,
+} from "../domain/services/TimeRecordErrorDetector";
 
 interface Segment {
   readonly text: string;
@@ -20,6 +24,60 @@ export interface BannerData {
     readonly remainingHours: number;
     readonly targetLabel: string;
   } | null;
+}
+
+// エラー勤務 (打刻漏れ等) の日と、打刻の並びから見つけた誤り (issue #45, #52)
+export interface ErrorWorkDay {
+  // 日付セルの表記のまま (例 "02/06（金）")
+  readonly date: string;
+  readonly errors: readonly TimeRecordError[];
+}
+
+// バナーの折りたたみ。summary が見出し、items が開いたときの 1 日 1 行
+export interface ErrorWorkNotice {
+  readonly summary: string;
+  readonly items: readonly string[];
+}
+
+// KOT の表と同じく 2 桁の時で書き、表のどの打刻かを見つけやすくする
+function formatPunchTime(time: number): string {
+  const totalMinutes = Math.round(time * 60);
+  const h = Math.floor(totalMinutes / 60)
+    .toString()
+    .padStart(2, "0");
+  const m = (totalMinutes % 60).toString().padStart(2, "0");
+  return `${h}:${m}`;
+}
+
+const ERROR_WORDING: Readonly<Record<TimeRecordErrorKind, string>> = {
+  "no-records": "打刻がない（休暇申請の承認待ち?）",
+  "missing-clock-out": "出勤の退勤打刻がない",
+  "missing-clock-in": "退勤の前に出勤打刻がない",
+  "duplicate-clock-in": "出勤が重複（前の出勤の退勤がない）",
+  "missing-break-end": "休憩開始の終了打刻がない",
+  "missing-break-start": "休憩終了の前に休憩開始がない",
+  "duplicate-break-start": "休憩開始が重複（前の休憩の終了がない）",
+  "break-outside-work": "勤務時間外の休憩開始",
+};
+
+function describeError({ kind, time }: TimeRecordError): string {
+  return time === null ? ERROR_WORDING[kind] : `${formatPunchTime(time)} ${ERROR_WORDING[kind]}`;
+}
+
+// エラー勤務は KOT が労働時間を計上しないので時間貯金に入らない。直すまでずれることを、
+// どの日のどの打刻が原因かと合わせて知らせる (issue #45, #52)
+export function buildErrorWorkNotice(days: readonly ErrorWorkDay[]): ErrorWorkNotice | null {
+  if (days.length === 0) {
+    return null;
+  }
+  return {
+    summary: `⚠ エラー勤務 ${days.length}日は修正されるまで時間貯金に反映されません`,
+    items: days.map(({ date, errors }) =>
+      errors.length === 0
+        ? `${date} 原因不明（打刻の順番は正しい）`
+        : `${date} ${errors.map((error) => describeError(error)).join("、")}`,
+    ),
+  };
 }
 
 export function buildBannerLines(data: BannerData): BannerLine[] {

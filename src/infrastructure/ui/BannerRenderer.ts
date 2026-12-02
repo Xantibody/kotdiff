@@ -1,4 +1,4 @@
-import type { BannerLine } from "../../application/BannerInfo";
+import type { BannerLine, ErrorWorkNotice } from "../../application/BannerInfo";
 import { KOTDIFF_MARKER_CLASS, KOTDIFF_STYLE_ID, EXT_COLOR, DIFF_COLUMN_WIDTH } from "./styles";
 
 export function createBannerElement(): HTMLDivElement {
@@ -25,6 +25,26 @@ export function renderBannerLine(line: BannerLine, container: HTMLElement): void
     }
   }
   container.append(div);
+}
+
+// エラー勤務は件数だけを見せ、どの日のどの打刻かは開いたときに出す。
+// 毎回の閲覧で一覧が場所を取らないようにする (7 月に件数を毎回出して邪魔になった)
+export function renderErrorWorkNotice(notice: ErrorWorkNotice, container: HTMLElement): void {
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = notice.summary;
+  summary.style.color = "orange";
+  summary.style.fontWeight = "bold";
+  summary.style.cursor = "pointer";
+  const list = document.createElement("ul");
+  list.style.margin = "0";
+  for (const item of notice.items) {
+    const li = document.createElement("li");
+    li.textContent = item;
+    list.append(li);
+  }
+  details.append(summary, list);
+  container.append(details);
 }
 
 export function injectStyles(): void {
