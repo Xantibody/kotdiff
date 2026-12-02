@@ -1,7 +1,7 @@
 import { formatHM, formatDiff, isDiffNegative } from "../domain/value-objects/WorkDuration";
 import { DEFAULT_EXPECTED_HOURS, OVERTIME_LIMIT } from "../domain/constants";
 
-export interface Segment {
+interface Segment {
   readonly text: string;
   readonly bold?: boolean;
   readonly color?: string;

@@ -1,6 +1,6 @@
 // 労基法 34 条: 労働時間が 6 時間を超える場合 45 分、8 時間を超える場合 60 分
-export const WORK_HOURS_6H = 6;
-export const WORK_HOURS_8H = 8;
+const WORK_HOURS_6H = 6;
+const WORK_HOURS_8H = 8;
 export const MIN_BREAK_6_TO_8H = 0.75; // 45 minutes
 export const MIN_BREAK_8H_PLUS = 1; // 60 minutes
 
