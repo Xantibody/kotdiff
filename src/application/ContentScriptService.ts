@@ -2,11 +2,15 @@ import type { StoragePort } from "../infrastructure/chrome/ports/StoragePort";
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
 import { accumulateRows } from "../domain/aggregates/WorkMonth";
 import type { AccumulateResult, RowInput } from "../domain/aggregates/WorkMonth";
-import { buildBannerLines } from "./BannerInfo";
-import type { BannerData } from "./BannerInfo";
+import { buildBannerLines, buildErrorWorkNotice } from "./BannerInfo";
+import type { BannerData, ErrorWorkDay } from "./BannerInfo";
+import { detectTimeRecordErrors } from "../domain/services/TimeRecordErrorDetector";
 import {
   getCellValue,
   isWorkingDay,
+  isErrorWorkRow,
+  readDayTimeRecords,
+  getCellText,
   detectSameDayInProgressRow,
   detectCrossMidnightInProgressRow,
   findLastClockInRow,
@@ -30,6 +34,7 @@ import {
 import {
   createBannerElement,
   renderBannerLine,
+  renderErrorWorkNotice,
   injectStyles,
 } from "../infrastructure/ui/BannerRenderer";
 import { createPeriodicUpdateController } from "../infrastructure/ui/PeriodicUpdateController";
@@ -94,6 +99,31 @@ function crossMidnightDataOf(
   row: Element,
 ): InProgressRowData | null {
   return ongoing?.row === row ? ongoing.data : null;
+}
+
+// 日跨ぎ勤務中を除くエラー勤務は時間貯金に入らないので、日付と打刻の誤りを警告に使う (issue #45, #52)。
+// どの行がエラーかは KOT の判定に従い、打刻の並びはその理由の説明に使う
+function collectErrorWork(
+  rows: Iterable<Element>,
+  ongoing: CrossMidnightRow | null,
+): ErrorWorkDay[] {
+  return [...rows]
+    .filter((row) => row !== ongoing?.row && isErrorWorkRow(row))
+    .map((row) => ({
+      date: getCellText(row, "WORK_DAY"),
+      errors: detectTimeRecordErrors(readDayTimeRecords(row)),
+    }));
+}
+
+function renderErrorWork(
+  banner: HTMLElement,
+  rows: Iterable<Element>,
+  ongoing: CrossMidnightRow | null,
+): void {
+  const notice = buildErrorWorkNotice(collectErrorWork(rows, ongoing));
+  if (notice) {
+    renderErrorWorkNotice(notice, banner);
+  }
 }
 
 // 勤務中の行に対する推定値 (差分セル・退勤目安) を組み立てる
@@ -231,6 +261,7 @@ export function createContentScriptService(
     for (const line of buildBannerLines(bannerData)) {
       renderBannerLine(line, banner);
     }
+    renderErrorWork(banner, rows, ongoing);
     table.parentElement?.insertBefore(banner, table);
 
     // Tooltips

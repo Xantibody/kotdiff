@@ -1,5 +1,6 @@
 import { describe, test, expect, vi } from "vite-plus/test";
-import { buildBannerLines } from "./BannerInfo";
+import { buildBannerLines, buildErrorWorkNotice } from "./BannerInfo";
+import { asDecimalHours } from "../domain/value-objects/TimeRecord";
 import type { BannerLine } from "./BannerInfo";
 
 import { defined } from "../test-utils";
@@ -218,5 +219,62 @@ describe("buildBannerLines", () => {
       currentOvertime: 0,
     });
     expect(lines.some((l) => lineText(l).includes("退勤目安"))).toBe(false);
+  });
+});
+
+describe("buildErrorWorkNotice (issue #45, #52)", () => {
+  test("no error work, no notice", () => {
+    expect(buildErrorWorkNotice([])).toBeNull();
+  });
+
+  test("the summary counts the days, each item names the day, the time and the punch", () => {
+    expect(
+      buildErrorWorkNotice([
+        { date: "02/06（金）", errors: [{ kind: "missing-clock-out", time: asDecimalHours(9) }] },
+        {
+          date: "02/09（月）",
+          errors: [
+            { kind: "duplicate-clock-in", time: asDecimalHours(10.5) },
+            { kind: "missing-break-end", time: asDecimalHours(12) },
+          ],
+        },
+      ]),
+    ).toStrictEqual({
+      summary: "⚠ エラー勤務 2日は修正されるまで時間貯金に反映されません",
+      items: [
+        "02/06（金） 09:00 出勤の退勤打刻がない",
+        "02/09（月） 10:30 出勤が重複（前の出勤の退勤がない）、12:00 休憩開始の終了打刻がない",
+      ],
+    });
+  });
+
+  test("every kind of error has its own wording", () => {
+    const notice = buildErrorWorkNotice([
+      {
+        date: "02/10（火）",
+        errors: [
+          { kind: "no-records", time: null },
+          { kind: "missing-clock-in", time: asDecimalHours(18) },
+          { kind: "missing-break-start", time: asDecimalHours(13) },
+          { kind: "duplicate-break-start", time: asDecimalHours(15) },
+          { kind: "break-outside-work", time: asDecimalHours(20) },
+        ],
+      },
+    ]);
+    expect(notice?.items).toStrictEqual([
+      [
+        "02/10（火） 打刻がない（休暇申請の承認待ち?）",
+        "18:00 退勤の前に出勤打刻がない",
+        "13:00 休憩終了の前に休憩開始がない",
+        "15:00 休憩開始が重複（前の休憩の終了がない）",
+        "20:00 勤務時間外の休憩開始",
+      ].join("、"),
+    ]);
+  });
+
+  test("a day KOT marked as an error with punches in order says the cause is unknown", () => {
+    expect(buildErrorWorkNotice([{ date: "02/11（水）", errors: [] }])?.items).toStrictEqual([
+      "02/11（水） 原因不明（打刻の順番は正しい）",
+    ]);
   });
 });

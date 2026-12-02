@@ -128,14 +128,29 @@ async function checkKotPage(url: string): Promise<void> {
     diffs: [...document.querySelectorAll("td.kotdiff-injected")].map((td) => td.textContent).join(" | "),
     shortBreak: document.querySelector("#row-0204 td[data-ht-sort-index=REST_MINUTE]")?.style.backgroundColor,
     banner: document.querySelector("div.kotdiff-injected")?.innerText,
+    errorItems: [...document.querySelectorAll("div.kotdiff-injected details li")].map((li) => li.textContent).join(" | "),
   })`);
   check("差分列の見出し", page.header, "差分");
-  check("累計差分 (日曜・未打刻の日は空)", page.diffs, " | +0:00 | +1:30 | +0:00 | ");
+  check(
+    "累計差分 (日曜・未打刻・エラー勤務の日は空)",
+    page.diffs,
+    " | +0:00 | +1:30 | +0:00 |  | ",
+  );
   check("6 時間超で休憩 30 分の日は警告色", page.shortBreak, "rgb(255, 204, 204)");
   check(
-    "バナー",
+    "バナー (エラー勤務は件数だけ見え、一覧は畳んである)",
     page.banner,
-    "📅 残り 1日 ／ 必要時間 8:00（1日あたり平均 8:00）\n💰 現在の時間貯金: +0:00\n📊 ダッシュボード",
+    [
+      "📅 残り 1日 ／ 必要時間 8:00（1日あたり平均 8:00）",
+      "💰 現在の時間貯金: +0:00",
+      "⚠ エラー勤務 1日は修正されるまで時間貯金に反映されません",
+      "📊 ダッシュボード",
+    ].join("\n"),
+  );
+  check(
+    "エラー勤務の一覧は日・時刻・打刻を書く",
+    page.errorItems,
+    "02/06（金） 09:00 出勤の退勤打刻がない",
   );
 }
 

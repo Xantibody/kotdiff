@@ -10,6 +10,7 @@ import {
   detectCrossMidnightInProgressRow,
   findLastClockInRow,
   addColumnTooltips,
+  readDayTimeRecords,
 } from "./KotDomHelpers";
 
 vi.setConfig({ testTimeout: 5000 });
@@ -393,5 +394,33 @@ describe("detectInProgressRow", () => {
     const result = detectInProgressRow(row);
     expect(result).not.toBeNull();
     expect(nonNull(result).isOnBreak).toBe(true);
+  });
+});
+
+describe("readDayTimeRecords", () => {
+  test("reads every punch of each kind, in the order shown", () => {
+    const row = makeInProgressRow({
+      start: "A\n09:00\nA\n14:00\n",
+      end: "A\n12:00\nA\n18:30\n",
+      allWork: "",
+      restStarts: "A\n15:00\n",
+      restEnds: "A\n15:15\n",
+    });
+    expect(readDayTimeRecords(row)).toStrictEqual({
+      clockIns: [9, 14],
+      clockOuts: [12, 18.5],
+      breakStarts: [15],
+      breakEnds: [15.25],
+    });
+  });
+
+  test("a missing cell reads as no punch", () => {
+    const row = makeInProgressRow({ start: "A\n09:00\n" });
+    expect(readDayTimeRecords(row)).toStrictEqual({
+      clockIns: [9],
+      clockOuts: [],
+      breakStarts: [],
+      breakEnds: [],
+    });
   });
 });

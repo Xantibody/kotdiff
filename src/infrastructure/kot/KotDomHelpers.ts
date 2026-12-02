@@ -1,6 +1,7 @@
 import { parseWorkTime, asDecimalHours } from "../../domain/value-objects/TimeRecord";
 import { parseAllTimeRecords } from "../../domain/services/WorkTimeParser";
 import type { InProgressRowData } from "../../domain/value-objects/InProgressWork";
+import type { DayTimeRecords } from "../../domain/services/TimeRecordErrorDetector";
 import { SATURDAY_CLASS, SUNDAY_CLASS, UNCOMPLETE_CLASS } from "./constants";
 import { PUBLIC_HOLIDAY_KEYWORD } from "../../domain/constants";
 import { isLeaveSchedule } from "../../domain/services/LeaveScheduleDetector";
@@ -38,8 +39,18 @@ export function getCellText(row: Element, sortIndex: KotSortIndex): string {
 }
 
 // KOT がエラー勤務（打刻忘れ等）としてマークした行か
-function isErrorWorkRow(row: Element): boolean {
+export function isErrorWorkRow(row: Element): boolean {
   return row.querySelector(`.${UNCOMPLETE_CLASS}`) !== null;
+}
+
+// 行の打刻 4 列を読む。KOT はどの打刻も何度でも打てるので、セルには時刻が並ぶ
+export function readDayTimeRecords(row: Element): DayTimeRecords {
+  return {
+    clockIns: parseAllTimeRecords(getCellText(row, "START_TIMERECORD")),
+    clockOuts: parseAllTimeRecords(getCellText(row, "END_TIMERECORD")),
+    breakStarts: parseAllTimeRecords(getCellText(row, "REST_START_TIMERECORD")),
+    breakEnds: parseAllTimeRecords(getCellText(row, "REST_END_TIMERECORD")),
+  };
 }
 
 export function isWorkingDay(row: Element): boolean {

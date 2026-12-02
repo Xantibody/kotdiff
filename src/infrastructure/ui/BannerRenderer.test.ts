@@ -1,7 +1,12 @@
 import { describe, test, expect, vi, onTestFinished } from "vite-plus/test";
 
 import { defined } from "../../test-utils";
-import { createBannerElement, renderBannerLine, injectStyles } from "./BannerRenderer";
+import {
+  createBannerElement,
+  renderBannerLine,
+  renderErrorWorkNotice,
+  injectStyles,
+} from "./BannerRenderer";
 import { KOTDIFF_MARKER_CLASS, KOTDIFF_STYLE_ID } from "./styles";
 
 vi.setConfig({ testTimeout: 5000 });
@@ -93,5 +98,35 @@ describe("injectStyles", () => {
     injectStyles();
     injectStyles();
     expect(document.querySelectorAll(`#${KOTDIFF_STYLE_ID}`)).toHaveLength(1);
+  });
+});
+
+describe("renderErrorWorkNotice", () => {
+  const notice = {
+    summary: "⚠ エラー勤務 2日は修正されるまで時間貯金に反映されません",
+    items: ["02/06（金） 09:00 出勤の退勤打刻がない", "02/09（月） 打刻がない"],
+  };
+
+  test("renders a closed details whose summary is the count", () => {
+    const container = document.createElement("div");
+    renderErrorWorkNotice(notice, container);
+    const details = defined(container.querySelectorAll("details")[0]);
+    expect(details.open).toBe(false);
+    expect(details.querySelector("summary")?.textContent).toBe(notice.summary);
+  });
+
+  test("lists one day per item when opened", () => {
+    const container = document.createElement("div");
+    renderErrorWorkNotice(notice, container);
+    const items = [...container.querySelectorAll("details li")].map((li) => li.textContent);
+    expect(items).toStrictEqual(notice.items);
+  });
+
+  test("the summary stands out in bold orange", () => {
+    const container = document.createElement("div");
+    renderErrorWorkNotice(notice, container);
+    const summary = defined(container.querySelectorAll("summary")[0]);
+    expect(summary.style.color).toBe("orange");
+    expect(summary.style.fontWeight).toBe("bold");
   });
 });
