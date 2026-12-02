@@ -76,6 +76,26 @@ function buildBannerData(
   };
 }
 
+interface CrossMidnightRow {
+  readonly row: Element;
+  readonly data: InProgressRowData;
+}
+
+// 日跨ぎ勤務中とみなすのは最後に出勤打刻がある行のみ。後続の行（当日行）に
+// 出勤打刻があれば前日行は退勤打刻忘れエラーであり、勤務継続中ではない。
+function findCrossMidnightRow(rows: Iterable<Element>, now: Date): CrossMidnightRow | null {
+  const row = findLastClockInRow(rows);
+  const data = row === null ? null : detectCrossMidnightInProgressRow(row, now);
+  return row === null || data === null ? null : { row, data };
+}
+
+function crossMidnightDataOf(
+  ongoing: CrossMidnightRow | null,
+  row: Element,
+): InProgressRowData | null {
+  return ongoing?.row === row ? ongoing.data : null;
+}
+
 // 勤務中の行に対する推定値 (差分セル・退勤目安) を組み立てる
 function buildInProgressCell(
   row: Element,
@@ -160,16 +180,13 @@ export function createContentScriptService(
     let clockOutTarget: Exclude<BannerData["clockOutTarget"], undefined> = null;
 
     const rows = tbody.querySelectorAll("tr");
-    // 日跨ぎ勤務中とみなすのは最後に出勤打刻がある行のみ。後続の行（当日行）に
-    // 出勤打刻があれば前日行は退勤打刻忘れエラーであり、勤務継続中ではない。
-    const lastClockInRow = findLastClockInRow(rows);
+    const ongoing = findCrossMidnightRow(rows, new Date());
 
     for (const row of rows) {
       const fixedWork = getCellValue(row, "FIXED_WORK_MINUTE");
       const actual = getCellValue(row, "ALL_WORK_MINUTE");
       // 日跨ぎ勤務中の行はエラー勤務扱いで isWorkingDay が false になるため別途検出する
-      const crossMidnight =
-        row === lastClockInRow ? detectCrossMidnightInProgressRow(row, new Date()) : null;
+      const crossMidnight = crossMidnightDataOf(ongoing, row);
       const working = isWorkingDay(row) || crossMidnight !== null;
 
       let inProgress: RowInput["inProgress"] = null;
