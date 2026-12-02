@@ -1,21 +1,28 @@
 import type { ActionPort } from "../infrastructure/chrome/ports/ActionPort";
 import type { AlarmsPort } from "../infrastructure/chrome/ports/AlarmsPort";
+import type { ErrorCheckLogPort } from "../infrastructure/chrome/ports/ErrorCheckLogPort";
 import type { ErrorCheckStoragePort } from "../infrastructure/chrome/ports/ErrorCheckStoragePort";
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
 import type { TimecardCheckPort } from "../infrastructure/chrome/ports/TimecardCheckPort";
-import type { TimecardCheck } from "../domain/value-objects/TimecardCheck";
+import type { CheckedPage, TimecardCheck } from "../domain/value-objects/TimecardCheck";
+import { ERROR_CHECK_ALARM } from "../infrastructure/chrome/constants";
 import { errorBadge } from "./ErrorBadge";
-import { isErrorCheckSwitchMessage, isTimecardViewedMessage } from "./types";
+import {
+  isErrorCheckRunMessage,
+  isErrorCheckSwitchMessage,
+  isPageLogMessage,
+  isTimecardViewedMessage,
+} from "./types";
 
-export const ERROR_CHECK_ALARM = "kotdiff-error-check";
 const CHECK_INTERVAL_MINUTES = 15;
 
 export interface ErrorCheckDeps {
   readonly storage: ErrorCheckStoragePort;
-  readonly alarms: AlarmsPort;
-  readonly action: ActionPort;
-  readonly messaging: MessagingPort;
+  readonly alarms: Pick<AlarmsPort, "ensure" | "clear" | "onAlarm">;
+  readonly action: Pick<ActionPort, "setBadge">;
+  readonly messaging: Pick<MessagingPort, "onMessage">;
   readonly timecard: TimecardCheckPort;
+  readonly log: Pick<ErrorCheckLogPort, "append">;
   readonly now: () => Date;
 }
 
@@ -24,20 +31,49 @@ export interface ErrorCheckServiceInstance {
   readonly onStartup: () => Promise<void>;
 }
 
+// What started a check, as the debug page shows it. The log is written in English: it reads
+// like console output, and short English lines read better there than clipped Japanese
+const SOURCE = {
+  alarm: "alarm",
+  switchOn: "turned on",
+  debug: "run now",
+  startup: "browser start",
+  page: "KOT page",
+  popup: "popup",
+} as const;
+
+function checkedMessage(errorDays: number): string {
+  if (errorDays === 0) {
+    return "No error days";
+  }
+  return errorDays === 1 ? "1 error day" : `${errorDays} error days`;
+}
+
+function loggedOutMessage(page: CheckedPage | undefined): string {
+  const message = "Got the login page. Log in to KOT to resume";
+  return page === undefined ? message : `${message} (got "${page.title}" from ${page.url})`;
+}
+
 // Shows the error days of this month's timecard on the toolbar icon: from the KOT page
-// the user opens, and every 15 minutes from the background once the user turns it on
+// the user opens, and every 15 minutes from the background once the user turns it on.
+// Each step is written to the log the debug page shows
 export function createErrorCheckService(deps: ErrorCheckDeps): ErrorCheckServiceInstance {
   const { storage, alarms, action, messaging, timecard } = deps;
+
+  async function log(level: "info" | "error", source: string, message: string): Promise<void> {
+    await deps.log.append({ at: deps.now().toISOString(), level, source, message });
+  }
 
   async function show(check: TimecardCheck): Promise<void> {
     await action.setBadge(errorBadge(check));
   }
 
-  async function checkNow(): Promise<void> {
+  async function checkNow(source: string): Promise<void> {
     const { timecardUrl } = await storage.getErrorCheck();
     // The URL comes from a KOT page the user opened; until then there is nothing to fetch
     if (timecardUrl === null) {
       await show({ kind: "loggedOut" });
+      await log("error", source, "No timecard URL yet. Open this month's timecard on KOT once");
       return;
     }
     let check: TimecardCheck;
@@ -46,20 +82,26 @@ export function createErrorCheckService(deps: ErrorCheckDeps): ErrorCheckService
     } catch (error) {
       // Offline or the permission was removed: keep the last badge instead of guessing
       console.error("[kotdiff] timecard check failed", error);
+      const reason = error instanceof Error ? error.message : String(error);
+      await log("error", source, `Fetch failed, badge left as it was: ${reason}`);
       return;
     }
     await show(check);
+    await (check.kind === "loggedOut"
+      ? log("error", source, loggedOutMessage(check.page))
+      : log("info", source, checkedMessage(check.errorDays)));
   }
 
   async function turnOn(): Promise<void> {
     await storage.setErrorCheckEnabled(true);
     await alarms.ensure(ERROR_CHECK_ALARM, CHECK_INTERVAL_MINUTES);
-    await checkNow();
+    await checkNow(SOURCE.switchOn);
   }
 
   async function turnOff(): Promise<void> {
     await storage.setErrorCheckEnabled(false);
     await alarms.clear(ERROR_CHECK_ALARM);
+    await log("info", SOURCE.popup, "Notification turned off");
   }
 
   async function handleMessage(msg: unknown): Promise<void> {
@@ -67,20 +109,33 @@ export function createErrorCheckService(deps: ErrorCheckDeps): ErrorCheckService
       await (msg.enabled ? turnOn() : turnOff());
       return;
     }
+    if (isPageLogMessage(msg)) {
+      await log(msg.level, SOURCE.page, msg.message);
+      return;
+    }
+    if (isErrorCheckRunMessage(msg)) {
+      await checkNow(SOURCE.debug);
+      return;
+    }
     if (!isTimecardViewedMessage(msg)) {
       return;
     }
-    if (msg.timecardUrl !== null) {
-      await storage.setTimecardUrl(msg.timecardUrl);
-    }
     await show({ kind: "checked", errorDays: msg.errorDays });
+    await log("info", SOURCE.page, checkedMessage(msg.errorDays));
+    if (msg.timecardUrl === null) {
+      // The page's address has no session token to fetch with, so the background check
+      // cannot use it. The address says which KOT page it was
+      await log("error", SOURCE.page, `No session token in this page's URL: ${msg.pageUrl}`);
+      return;
+    }
+    await storage.setTimecardUrl(msg.timecardUrl);
   }
 
   return {
     init() {
       alarms.onAlarm((name) => {
         if (name === ERROR_CHECK_ALARM) {
-          checkNow().catch(console.error);
+          checkNow(SOURCE.alarm).catch(console.error);
         }
       });
       messaging.onMessage((msg) => {
@@ -95,7 +150,7 @@ export function createErrorCheckService(deps: ErrorCheckDeps): ErrorCheckService
         return;
       }
       await alarms.ensure(ERROR_CHECK_ALARM, CHECK_INTERVAL_MINUTES);
-      await checkNow();
+      await checkNow(SOURCE.startup);
     },
   };
 }

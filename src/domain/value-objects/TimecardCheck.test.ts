@@ -12,6 +12,14 @@ describe("isTimecardCheck", () => {
     expect(isTimecardCheck({ kind: "loggedOut" })).toBe(true);
   });
 
+  test("accepts a logged-out result with the page it got", () => {
+    expect(isTimecardCheck({ kind: "loggedOut", page: { title: "t", url: "u" } })).toBe(true);
+  });
+
+  test("rejects a logged-out result whose page is not a title and a URL", () => {
+    expect(isTimecardCheck({ kind: "loggedOut", page: { title: 1, url: "u" } })).toBe(false);
+  });
+
   test("rejects a checked result without error days", () => {
     expect(isTimecardCheck({ kind: "checked" })).toBe(false);
   });

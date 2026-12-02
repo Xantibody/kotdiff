@@ -1,20 +1,22 @@
 // Chrome only: fetches the timecard and reads its error days for the service worker,
 // which has no DOMParser
-import { checkTimecardHtml } from "./application/TimecardErrors";
+import { checkTimecardPage } from "./application/TimecardErrors";
 import { isCheckTimecardRequest } from "./application/types";
-import type { CheckTimecardRequest } from "./application/types";
+import type { CheckTimecardFailure, CheckTimecardRequest } from "./application/types";
 import type { TimecardCheck } from "./domain/value-objects/TimecardCheck";
 import { TIMECARD_PORT_NAME } from "./infrastructure/chrome/constants";
 import { fetchKotPage } from "./infrastructure/kot/KotTimecardFetcher";
 
-// null tells the background the request failed, which keeps the last badge
-async function answer(request: CheckTimecardRequest): Promise<TimecardCheck | null> {
+// A failure keeps the last badge; its reason goes back so the debug page can show it
+async function answer(
+  request: CheckTimecardRequest,
+): Promise<TimecardCheck | CheckTimecardFailure> {
   try {
-    const html = await fetchKotPage(request.url);
-    return checkTimecardHtml(html, new Date(request.now));
+    return checkTimecardPage(await fetchKotPage(request.url), new Date(request.now));
   } catch (error) {
     console.error("[kotdiff] timecard fetch failed", error);
-    return null;
+    const reason = error instanceof Error ? error.message : String(error);
+    return { type: "kotdiff-check-timecard-failed", reason };
   }
 }
 

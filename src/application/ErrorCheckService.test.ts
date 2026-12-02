@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vite-plus/test";
 import { defined } from "../test-utils";
-import { createErrorCheckService, ERROR_CHECK_ALARM } from "./ErrorCheckService";
+import { createErrorCheckService } from "./ErrorCheckService";
+import { ERROR_CHECK_ALARM } from "../infrastructure/chrome/constants";
 import type { ErrorCheckDeps } from "./ErrorCheckService";
 import type { ErrorCheckSettings } from "../infrastructure/chrome/ports/ErrorCheckStoragePort";
 import type { TimecardCheck } from "../domain/value-objects/TimecardCheck";
@@ -50,8 +51,9 @@ function fakes(options: FakeOptions = {}): ErrorCheckDeps {
     },
     messaging: {
       onMessage: vi.fn<ErrorCheckDeps["messaging"]["onMessage"]>(),
-      sendMessage: vi.fn<ErrorCheckDeps["messaging"]["sendMessage"]>().mockResolvedValue(undefined),
-      getExtensionUrl: vi.fn<ErrorCheckDeps["messaging"]["getExtensionUrl"]>(),
+    },
+    log: {
+      append: vi.fn<ErrorCheckDeps["log"]["append"]>().mockResolvedValue(undefined),
     },
     timecard: fakeTimecard(
       options.check === undefined ? { kind: "checked", errorDays: 2 } : options.check,
@@ -73,6 +75,19 @@ function fireAlarm(deps: ErrorCheckDeps): void {
 
 function receive(deps: ErrorCheckDeps, msg: unknown): void {
   defined(vi.mocked(deps.messaging.onMessage).mock.calls[0]?.[0])(msg);
+}
+
+function viewed(timecardUrl: string | null, errorDays: number): unknown {
+  return {
+    type: "kotdiff-timecard-viewed",
+    timecardUrl,
+    pageUrl: timecardUrl ?? "https://s2.ta.kingoftime.jp/independent/x",
+    errorDays,
+  };
+}
+
+function logged(deps: ErrorCheckDeps): unknown[] {
+  return vi.mocked(deps.log.append).mock.calls.flat();
 }
 
 describe("ErrorCheckService", () => {
@@ -144,10 +159,145 @@ describe("ErrorCheckService", () => {
     expect.hasAssertions();
     const deps = fakes();
     createErrorCheckService(deps).init();
-    receive(deps, { type: "kotdiff-timecard-viewed", timecardUrl: TIMECARD_URL, errorDays: 1 });
+    receive(deps, viewed(TIMECARD_URL, 1));
     await settle();
     expect(deps.storage.setTimecardUrl).toHaveBeenCalledWith(TIMECARD_URL);
     expect(deps.action.setBadge).toHaveBeenCalledWith(expect.objectContaining({ text: "1" }));
+  });
+
+  test("a KOT page without a session token keeps the saved URL", async () => {
+    expect.hasAssertions();
+    const deps = fakes();
+    createErrorCheckService(deps).init();
+    receive(deps, viewed(null, 1));
+    await settle();
+    expect(deps.storage.setTimecardUrl).not.toHaveBeenCalled();
+    expect(deps.action.setBadge).toHaveBeenCalledWith(expect.objectContaining({ text: "1" }));
+  });
+
+  describe("log", () => {
+    test("writes each check's result with what started it", async () => {
+      expect.hasAssertions();
+      const deps = fakes({ settings: { enabled: true, timecardUrl: TIMECARD_URL } });
+      createErrorCheckService(deps).init();
+      fireAlarm(deps);
+      await settle();
+      expect(logged(deps)).toStrictEqual([
+        {
+          at: "2026-07-07T05:00:00.000Z",
+          level: "info",
+          source: "alarm",
+          message: "2 error days",
+        },
+      ]);
+    });
+
+    test("one error day and a month without any are worded as such", async () => {
+      expect.hasAssertions();
+      const deps = fakes();
+      createErrorCheckService(deps).init();
+      receive(deps, viewed(TIMECARD_URL, 1));
+      receive(deps, viewed(TIMECARD_URL, 0));
+      await settle();
+      expect(logged(deps)).toStrictEqual([
+        expect.objectContaining({ source: "KOT page", message: "1 error day" }),
+        expect.objectContaining({ source: "KOT page", message: "No error days" }),
+      ]);
+    });
+
+    test("a KOT page without a session token says which page it was", async () => {
+      expect.hasAssertions();
+      const deps = fakes();
+      createErrorCheckService(deps).init();
+      receive(deps, viewed(null, 0));
+      await settle();
+      expect(logged(deps)).toContainEqual(
+        expect.objectContaining({
+          level: "error",
+          message: "No session token in this page's URL: https://s2.ta.kingoftime.jp/independent/x",
+        }),
+      );
+    });
+
+    test("a missing URL, a login page and a failed request are errors", async () => {
+      expect.hasAssertions();
+      vi.spyOn(console, "error").mockReturnValue(undefined);
+      const noUrl = fakes();
+      const loggedOut = fakes({
+        settings: { timecardUrl: TIMECARD_URL },
+        check: { kind: "loggedOut" },
+      });
+      const failed = fakes({ settings: { timecardUrl: TIMECARD_URL }, check: null });
+      for (const deps of [noUrl, loggedOut, failed]) {
+        createErrorCheckService(deps).init();
+        fireAlarm(deps);
+      }
+      await settle();
+      expect([...logged(noUrl), ...logged(loggedOut), ...logged(failed)]).toStrictEqual([
+        expect.objectContaining({
+          level: "error",
+          message: expect.stringContaining("No timecard URL yet"),
+        }),
+        expect.objectContaining({
+          level: "error",
+          message: expect.stringContaining("login page"),
+        }),
+        expect.objectContaining({ level: "error", message: expect.stringContaining("offline") }),
+      ]);
+    });
+
+    test("names the page it got instead of the timecard", async () => {
+      expect.hasAssertions();
+      const deps = fakes({
+        settings: { timecardUrl: TIMECARD_URL },
+        check: {
+          kind: "loggedOut",
+          page: { title: "ログイン", url: "https://s2.ta.kingoftime.jp/admin/abcd…mnop" },
+        },
+      });
+      createErrorCheckService(deps).init();
+      fireAlarm(deps);
+      await settle();
+      expect(logged(deps).at(-1)).toStrictEqual(
+        expect.objectContaining({
+          message:
+            'Got the login page. Log in to KOT to resume (got "ログイン" from https://s2.ta.kingoftime.jp/admin/abcd…mnop)',
+        }),
+      );
+    });
+
+    test("writes what a KOT page reports about a timecard it did not use", async () => {
+      expect.hasAssertions();
+      const deps = fakes();
+      createErrorCheckService(deps).init();
+      receive(deps, { type: "kotdiff-page-log", level: "info", message: "No row for today" });
+      await settle();
+      expect(logged(deps)).toStrictEqual([
+        expect.objectContaining({ level: "info", source: "KOT page", message: "No row for today" }),
+      ]);
+      expect(deps.action.setBadge).not.toHaveBeenCalled();
+    });
+
+    test("the debug page runs one check right away", async () => {
+      expect.hasAssertions();
+      const deps = fakes({ settings: { timecardUrl: TIMECARD_URL } });
+      createErrorCheckService(deps).init();
+      receive(deps, { type: "kotdiff-error-check-run" });
+      await settle();
+      expect(deps.timecard.check).toHaveBeenCalledWith(TIMECARD_URL, NOW);
+      expect(logged(deps)).toStrictEqual([expect.objectContaining({ source: "run now" })]);
+    });
+
+    test("turning the check off is written too", async () => {
+      expect.hasAssertions();
+      const deps = fakes({ settings: { enabled: true } });
+      createErrorCheckService(deps).init();
+      receive(deps, { type: "kotdiff-error-check-switch", enabled: false });
+      await settle();
+      expect(logged(deps)).toStrictEqual([
+        expect.objectContaining({ message: "Notification turned off" }),
+      ]);
+    });
   });
 
   test("restarts the alarm and checks once when the browser starts", async () => {

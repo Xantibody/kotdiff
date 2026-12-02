@@ -10,4 +10,9 @@ export const chromePermissionsAdapter = {
       return false;
     }
   },
+
+  async hasOrigins(origins: readonly string[]): Promise<boolean> {
+    const granted = await chrome.permissions.contains({ origins: [...origins] });
+    return granted;
+  },
 } satisfies PermissionsPort;

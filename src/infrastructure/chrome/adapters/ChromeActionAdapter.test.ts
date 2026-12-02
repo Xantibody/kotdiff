@@ -13,7 +13,12 @@ const setBadgeBackgroundColor = vi
 const setTitle = vi
   .fn<(details: Readonly<{ title: string }>) => Promise<void>>()
   .mockResolvedValue();
-vi.stubGlobal("chrome", { action: { setBadgeText, setBadgeBackgroundColor, setTitle } });
+const getBadgeText = vi
+  .fn<(details: Readonly<Record<string, never>>) => Promise<string>>()
+  .mockResolvedValue("3");
+vi.stubGlobal("chrome", {
+  action: { setBadgeText, setBadgeBackgroundColor, setTitle, getBadgeText },
+});
 
 describe("ChromeActionAdapter", () => {
   test("setBadge sets the text, its colour and the tooltip", async () => {
@@ -22,5 +27,10 @@ describe("ChromeActionAdapter", () => {
     expect(setBadgeText).toHaveBeenCalledWith({ text: "2" });
     expect(setBadgeBackgroundColor).toHaveBeenCalledWith({ color: "#d32f2f" });
     expect(setTitle).toHaveBeenCalledWith({ title: "KotDiff" });
+  });
+
+  test("getBadgeText reads the text the icon shows now", async () => {
+    expect.hasAssertions();
+    await expect(chromeActionAdapter.getBadgeText()).resolves.toBe("3");
   });
 });

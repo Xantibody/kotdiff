@@ -1,32 +1,65 @@
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
-import { LayoutDashboard } from "lucide-react";
+import { LayoutDashboard, SquareTerminal } from "lucide-react";
 import type { ErrorCheckSwitchMessage, KotdiffMessage } from "../application/types";
 import { KOT_ORIGINS } from "../infrastructure/chrome/constants";
+import type {
+  ErrorCheckLogEntry,
+  ErrorCheckLogPort,
+} from "../infrastructure/chrome/ports/ErrorCheckLogPort";
 import type { ErrorCheckStoragePort } from "../infrastructure/chrome/ports/ErrorCheckStoragePort";
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
 import type { PermissionsPort } from "../infrastructure/chrome/ports/PermissionsPort";
+import type { TabsPort } from "../infrastructure/chrome/ports/TabsPort";
 import { Switch } from "./Switch";
 
 export interface PopupDeps {
   readonly storage: Pick<ErrorCheckStoragePort, "getErrorCheck">;
-  readonly permissions: PermissionsPort;
-  readonly messaging: Pick<MessagingPort, "sendMessage">;
+  readonly log: Pick<ErrorCheckLogPort, "read" | "onChanged">;
+  readonly permissions: Pick<PermissionsPort, "requestOrigins">;
+  readonly messaging: Pick<MessagingPort, "sendMessage" | "getExtensionUrl">;
+  readonly tabs: Pick<TabsPort, "openTab">;
   readonly close: () => void;
 }
 
 const ERROR_CHECK_LABEL = "error-check-label";
 
+// The log itself is English and lives on the debug page; the popup only says when the last
+// check ran and whether it failed
+function LastEntry({ entry }: { readonly entry: ErrorCheckLogEntry }): ReactElement {
+  const time = new Date(entry.at).toLocaleTimeString("ja-JP", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  if (entry.level === "error") {
+    return (
+      <p className="mt-1 text-xs text-red-600">
+        最終確認 {time}：確認できませんでした。詳しくはデバッグ画面を見てください
+      </p>
+    );
+  }
+  return <p className="mt-1 text-xs text-gray-500">最終確認 {time}</p>;
+}
+
 export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
   // null until the saved setting is read, so the switch does not flip after opening
   const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [last, setLast] = useState<ErrorCheckLogEntry | undefined>(undefined);
 
   useEffect(() => {
     const load = async (): Promise<void> => {
-      const settings = await deps.storage.getErrorCheck();
+      const [settings, entries] = await Promise.all([
+        deps.storage.getErrorCheck(),
+        deps.log.read(),
+      ]);
       setEnabled(settings.enabled);
+      setLast(entries.at(-1));
     };
     void load();
+    // Turning the check on runs one check; its result arrives while the popup is open
+    return deps.log.onChanged((entries) => {
+      setLast(entries.at(-1));
+    });
   }, [deps]);
 
   const switchErrorCheck = async (next: boolean): Promise<void> => {
@@ -50,6 +83,14 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
     deps.close();
   };
 
+  const openDebug = async (): Promise<void> => {
+    await deps.tabs.openTab(deps.messaging.getExtensionUrl("debug.html"));
+    deps.close();
+  };
+
+  const footerButton =
+    "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-gray-50";
+
   return (
     <div className="w-80 bg-white text-gray-800">
       <header className="flex items-center gap-2 border-b border-gray-100 px-4 py-3">
@@ -67,6 +108,7 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
               15 分ごとに KOT のタイムカードを確認し、エラー勤務の日数をアイコンに表示します。KOT
               にログインしている間だけ確認できます。
             </p>
+            {last !== undefined && <LastEntry entry={last} />}
           </div>
           <Switch
             checked={enabled === true}
@@ -84,12 +126,24 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
           onClick={() => {
             openDashboard().catch(console.error);
           }}
-          className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-gray-50"
+          className={footerButton}
         >
           <span className="text-gray-500">
             <LayoutDashboard size={16} aria-hidden="true" />
           </span>
           ダッシュボードを開く
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            openDebug().catch(console.error);
+          }}
+          className={footerButton}
+        >
+          <span className="text-gray-500">
+            <SquareTerminal size={16} aria-hidden="true" />
+          </span>
+          デバッグ
         </button>
       </footer>
     </div>

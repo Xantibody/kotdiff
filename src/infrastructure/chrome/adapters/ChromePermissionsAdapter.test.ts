@@ -5,7 +5,9 @@ vi.setConfig({ testTimeout: 5000 });
 
 const mockRequest =
   vi.fn<(permissions: { readonly origins?: readonly string[] }) => Promise<boolean>>();
-vi.stubGlobal("chrome", { permissions: { request: mockRequest } });
+const mockContains =
+  vi.fn<(permissions: { readonly origins?: readonly string[] }) => Promise<boolean>>();
+vi.stubGlobal("chrome", { permissions: { request: mockRequest, contains: mockContains } });
 
 describe("ChromePermissionsAdapter", () => {
   test("asks for the origins and passes the user's answer on", async () => {
@@ -24,5 +26,14 @@ describe("ChromePermissionsAdapter", () => {
     await expect(chromePermissionsAdapter.requestOrigins(["https://*.example.jp/*"])).resolves.toBe(
       false,
     );
+  });
+
+  test("tells whether the origins are already granted", async () => {
+    expect.hasAssertions();
+    mockContains.mockResolvedValue(true);
+    await expect(chromePermissionsAdapter.hasOrigins(["https://*.example.jp/*"])).resolves.toBe(
+      true,
+    );
+    expect(mockContains).toHaveBeenCalledWith({ origins: ["https://*.example.jp/*"] });
   });
 });

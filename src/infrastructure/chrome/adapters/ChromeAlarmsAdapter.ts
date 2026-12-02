@@ -12,6 +12,11 @@ export const chromeAlarmsAdapter = {
     await chrome.alarms.clear(name);
   },
 
+  async nextRun(name: string): Promise<number | null> {
+    const alarm = await chrome.alarms.get(name);
+    return alarm?.scheduledTime ?? null;
+  },
+
   onAlarm(handler: (name: string) => void): void {
     chrome.alarms.onAlarm.addListener((alarm: Readonly<chrome.alarms.Alarm>) => {
       handler(alarm.name);

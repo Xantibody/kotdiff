@@ -3,12 +3,14 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Popup } from "./Popup";
 import type { PopupDeps } from "./Popup";
+import type { ErrorCheckLogEntry } from "../infrastructure/chrome/ports/ErrorCheckLogPort";
 
 vi.setConfig({ testTimeout: 5000 });
 
 interface FakeOptions {
   readonly enabled?: boolean;
   readonly granted?: boolean;
+  readonly entries?: readonly ErrorCheckLogEntry[];
 }
 
 function fakes(options: FakeOptions = {}): PopupDeps {
@@ -18,6 +20,10 @@ function fakes(options: FakeOptions = {}): PopupDeps {
         .fn<PopupDeps["storage"]["getErrorCheck"]>()
         .mockResolvedValue({ enabled: options.enabled ?? false, timecardUrl: null }),
     },
+    log: {
+      read: vi.fn<PopupDeps["log"]["read"]>().mockResolvedValue(options.entries ?? []),
+      onChanged: vi.fn<PopupDeps["log"]["onChanged"]>().mockReturnValue(() => {}),
+    },
     permissions: {
       requestOrigins: vi
         .fn<PopupDeps["permissions"]["requestOrigins"]>()
@@ -25,7 +31,11 @@ function fakes(options: FakeOptions = {}): PopupDeps {
     },
     messaging: {
       sendMessage: vi.fn<PopupDeps["messaging"]["sendMessage"]>().mockResolvedValue(undefined),
+      getExtensionUrl: vi
+        .fn<PopupDeps["messaging"]["getExtensionUrl"]>()
+        .mockImplementation((path) => `chrome-extension://id/${path}`),
     },
+    tabs: { openTab: vi.fn<PopupDeps["tabs"]["openTab"]>().mockResolvedValue(undefined) },
     close: vi.fn<PopupDeps["close"]>(),
   };
 }
@@ -92,5 +102,45 @@ describe("Popup", () => {
     await userEvent.click(screen.getByRole("button", { name: "ダッシュボードを開く" }));
     expect(deps.messaging.sendMessage).toHaveBeenCalledWith({ type: "kotdiff-open-dashboard" });
     expect(deps.close).toHaveBeenCalledTimes(1);
+  });
+
+  test("the debug button opens the debug page in a tab", async () => {
+    expect.hasAssertions();
+    const deps = fakes();
+    render(<Popup deps={deps} />);
+    await userEvent.click(screen.getByRole("button", { name: "デバッグ" }));
+    expect(deps.tabs.openTab).toHaveBeenCalledWith("chrome-extension://id/debug.html");
+    expect(deps.close).toHaveBeenCalledTimes(1);
+  });
+
+  test("says when the last check ran", async () => {
+    expect.hasAssertions();
+    render(
+      <Popup
+        deps={fakes({
+          entries: [
+            { at: "2026-12-02T03:00:00.000Z", level: "info", source: "alarm", message: "x" },
+          ],
+        })}
+      />,
+    );
+    await expect(screen.findByText(/^最終確認 \d\d:\d\d$/u)).resolves.toBeDefined();
+  });
+
+  test("points to the debug page when the last check failed", async () => {
+    expect.hasAssertions();
+    render(
+      <Popup
+        deps={fakes({
+          entries: [
+            { at: "2026-12-02T03:00:00.000Z", level: "info", source: "alarm", message: "x" },
+            { at: "2026-12-02T03:15:00.000Z", level: "error", source: "alarm", message: "y" },
+          ],
+        })}
+      />,
+    );
+    await expect(
+      screen.findByText(/確認できませんでした。詳しくはデバッグ画面を見てください/u),
+    ).resolves.toBeDefined();
   });
 });

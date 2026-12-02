@@ -241,6 +241,47 @@ async function checkBackgroundCheck(extension: string, url: string): Promise<voi
   check("ログインが切れていたら ?", await badgeAfterCheck(`${url}?page=login`, "?"), "?");
 }
 
+// Waits until the page has drawn at least `count` elements matching the selector, and returns
+// their text. The pages render with React after the storage reads finish
+async function textsOf(selector: string, count: number): Promise<readonly string[]> {
+  const { texts } = await evaluate(`(async () => {
+    const deadline = Date.now() + 10000;
+    let found = [];
+    while (found.length < ${count} && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      found = [...document.querySelectorAll(${JSON.stringify(selector)})];
+    }
+    return JSON.stringify({ texts: JSON.stringify(found.map((element) => element.textContent)) });
+  })()`);
+  return JSON.parse(texts ?? "[]") as string[];
+}
+
+// The two checks above are written to the log; the debug page lists them newest first and
+// the popup shows the newest under its switch
+async function checkDebugLog(extension: string): Promise<void> {
+  process.stdout.write("\nデバッグ画面とポップアップ:\n");
+  const base = `chrome-extension://${extensionId(extension)}`;
+  await browser("open", `${base}/debug.html`);
+  const [newest, before] = await textsOf("li > span:nth-of-type(2)", 2);
+  // The mock server's port differs on each run
+  check(
+    "最新のログ",
+    newest?.replace(/127\.0\.0\.1:\d+/u, "127.0.0.1:PORT"),
+    'Got the login page. Log in to KOT to resume (got "ログイン" from http://127.0.0.1:PORT/kot-fixture.html?page=login)',
+  );
+  check("その前のログ", before, "1 error day");
+  await browser("open", `${base}/popup.html`);
+  const [state] = await textsOf('[role="switch"][aria-checked="true"]', 1);
+  check("ポップアップのスイッチは ON", state === undefined ? "OFF" : "ON", "ON");
+  const [last] = await textsOf("section p.text-red-600", 1);
+  // The line starts with the time of the entry, which differs on each run
+  check(
+    "ポップアップの最終確認",
+    last?.replace(/^最終確認 \S+：/u, ""),
+    "確認できませんでした。詳しくはデバッグ画面を見てください",
+  );
+}
+
 async function main(): Promise<void> {
   const extension = await prepareExtension();
   const fixture = await serveFixture();
@@ -251,6 +292,7 @@ async function main(): Promise<void> {
     await checkDashboardFromButton(extension);
     await checkEmptyStatutoryOvertime(extension, fixture.url);
     await checkBackgroundCheck(extension, fixture.url);
+    await checkDebugLog(extension);
   } finally {
     await browser("close");
     fixture.close();

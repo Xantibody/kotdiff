@@ -1,3 +1,4 @@
+import { isCheckTimecardFailure } from "../../../application/types";
 import { isTimecardCheck } from "../../../domain/value-objects/TimecardCheck";
 import type { TimecardCheck } from "../../../domain/value-objects/TimecardCheck";
 import { TIMECARD_PORT_NAME } from "../constants";
@@ -44,6 +45,9 @@ export const chromeOffscreenTimecardAdapter = {
         url,
         now: now.toISOString(),
       });
+      if (isCheckTimecardFailure(answer)) {
+        throw new Error(answer.reason);
+      }
       if (!isTimecardCheck(answer)) {
         throw new Error("the offscreen document could not read the timecard");
       }

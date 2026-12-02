@@ -6,4 +6,5 @@ export interface ActionBadge {
 
 export interface ActionPort {
   readonly setBadge: (badge: ActionBadge) => Promise<void>;
+  readonly getBadgeText: () => Promise<string>;
 }

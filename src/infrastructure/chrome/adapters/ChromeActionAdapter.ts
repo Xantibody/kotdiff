@@ -8,4 +8,9 @@ export const chromeActionAdapter = {
       chrome.action.setTitle({ title: badge.title }),
     ]);
   },
+
+  async getBadgeText(): Promise<string> {
+    const text = await chrome.action.getBadgeText({});
+    return text;
+  },
 } satisfies ActionPort;
