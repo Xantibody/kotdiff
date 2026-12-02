@@ -1,0 +1,64 @@
+name: Checks
+
+# PR とリリースは同じチェックを走らせる。ここに 1 度だけ書き、両方から呼ぶ。
+# 片方にだけ足したチェックは、もう片方をすり抜ける
+on:
+  workflow_call:
+
+# 1 本につなぐと全体が一番遅い手順の後ろで待つ。独立したジョブなら、
+# 待ち時間は一番遅いジョブ 1 つ分で済む
+jobs:
+  static:
+    name: Format / Lint / Types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      # package.json / 両 manifest のバージョンは常に一致させる (CLAUDE.md の制約)
+      - name: Verify version consistency
+        run: |
+          pkg=$(node -p "require('./package.json').version")
+          for f in manifest.chrome.json manifest.firefox.json; do
+            v=$(node -p "require('./$f').version")
+            if [ "$v" != "$pkg" ]; then
+              echo "::error::$f の version ($v) が package.json ($pkg) と一致しません"
+              exit 1
+            fi
+          done
+
+      - run: pnpm run fmt:check
+      - run: pnpm run lint
+      - run: pnpm run lint:typos
+      - run: pnpm run typecheck
+      # 使われていない export・ファイル・依存。oxlint は 1 ファイルずつしか見ないので拾えない
+      - run: pnpm run knip
+
+  test:
+    name: Test (happy-dom)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm run test:run
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm run package:local
+
+      # 壊れたパッケージにリリースで初めて気づかないようにする。
+      # PR のビルドをそのままブラウザに読み込んで試すのにも使える
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extensions
+          path: |
+            kotdiff-chrome-local.zip
+            kotdiff-firefox-local.xpi
+          retention-days: 7
+
+# NOTE: pnpm e2e (agent-browser) はここに入れない。本物のブラウザを落としてくるので
+# PR ごとに走らせるには重い。手元で、リリースの前に 1 度走らせる
