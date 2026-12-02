@@ -77,16 +77,19 @@ function extensionId(dir: string): string {
   return hex.replaceAll(/[\da-f]/gu, (c) => String.fromCodePoint(97 + Number.parseInt(c, 16)));
 }
 
-// The extension compares each row's date with the real clock (a blank day before today is
-// no longer a remaining day), so the fixture's February is moved to next month (JST)
-// to keep every row in the future whenever the test runs
+// The extension compares each row's date with the real clock: a blank day before today is no
+// longer a remaining day, and only a timecard with today's row is saved and counted on the badge.
+// So the fixture's February is moved so that its blank day, 02/05, is today (JST): the worked
+// days fall before it and the error day after it, whenever the test runs
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
-const FIXTURE_MONTH = String(
-  ((new Date(Date.now() + JST_OFFSET_MS).getUTCMonth() + 1) % 12) + 1,
-).padStart(2, "0");
+const DAY_MS = 24 * 60 * 60 * 1000;
+const FIXTURE_TODAY = 5;
 
 function fixtureDate(day: string): string {
-  return `${FIXTURE_MONTH}/${day}`;
+  const jst = new Date(Date.now() + JST_OFFSET_MS + (Number(day) - FIXTURE_TODAY) * DAY_MS);
+  const mm = String(jst.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(jst.getUTCDate()).padStart(2, "0");
+  return `${mm}/${dd}`;
 }
 
 async function serveFixture(): Promise<Fixture> {
@@ -206,9 +209,11 @@ async function checkEmptyStatutoryOvertime(extension: string, url: string): Prom
 }
 
 // Points the saved timecard URL at the fixture, fires the 15-minute alarm at once, and waits
-// for the badge. Runs on an extension page, which can reach the alarms and the badge
+// for the badge. Runs on an extension page, which can reach the alarms and the badge.
+// Opening the fixture already set the badge, so it is cleared first
 async function badgeAfterCheck(timecardUrl: string, expected: string): Promise<string | undefined> {
   const { badge } = await evaluate(`(async () => {
+    await chrome.action.setBadgeText({ text: "" });
     await chrome.storage.local.set({
       kotdiff_error_check: { enabled: true, timecardUrl: ${JSON.stringify(timecardUrl)} },
     });
@@ -226,8 +231,12 @@ async function badgeAfterCheck(timecardUrl: string, expected: string): Promise<s
 
 // Chrome reads the fetched timecard in the offscreen document; this runs that whole path
 async function checkBackgroundCheck(extension: string, url: string): Promise<void> {
-  process.stdout.write("\n裏で取ったタイムカード (アイコンのバッジ):\n");
+  process.stdout.write("\nアイコンのバッジ:\n");
   await browser("open", `chrome-extension://${extensionId(extension)}/dashboard.html`);
+  const viewed = await evaluate(
+    `(async () => JSON.stringify({ badge: await chrome.action.getBadgeText({}) }))()`,
+  );
+  check("KOT を開いたときのエラー勤務の日数", viewed.badge, "1");
   check("エラー勤務の日数", await badgeAfterCheck(url, "1"), "1");
   check("ログインが切れていたら ?", await badgeAfterCheck(`${url}?page=login`, "?"), "?");
 }

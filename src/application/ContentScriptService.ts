@@ -4,6 +4,7 @@ import { accumulateRows } from "../domain/aggregates/WorkMonth";
 import type { AccumulateResult, RowInput } from "../domain/aggregates/WorkMonth";
 import { buildBannerLines, buildErrorWorkNotice } from "./BannerInfo";
 import type { BannerData, ErrorWorkDay } from "./BannerInfo";
+import { isThisMonthTimecard } from "./TimecardTable";
 import {
   collectErrorWork,
   crossMidnightDataOf,
@@ -22,7 +23,7 @@ import {
 import { calcEstimatedWorkTime, calcClockOutTarget } from "../domain/value-objects/InProgressWork";
 import type { InProgressRowData } from "../domain/value-objects/InProgressWork";
 import { nowAsDecimalHours } from "../domain/value-objects/TimeRecord";
-import { isDateTextBeforeJstDay, isDateTextOnJstDay } from "../domain/value-objects/WorkDayDate";
+import { isDateTextBeforeJstDay } from "../domain/value-objects/WorkDayDate";
 import { formatClockOutTime } from "../domain/value-objects/WorkDuration";
 import { DEFAULT_EXPECTED_HOURS } from "../domain/constants";
 import { KOTDIFF_MARKER_CLASS } from "../infrastructure/ui/styles";
@@ -91,16 +92,8 @@ function renderErrorWork(banner: HTMLElement, errorWork: readonly ErrorWorkDay[]
 
 // Tells the background the error days for the toolbar badge, and the URL it can fetch the
 // timecard from later. Only this month's timecard counts, so another month's page is not reported
-function reportTimecard(
-  messaging: MessagingPort,
-  rows: Iterable<Element>,
-  now: Date,
-  errorDays: number,
-): void {
-  const showsToday = [...rows].some((row) =>
-    isDateTextOnJstDay(getCellText(row, "WORK_DAY"), now, 0),
-  );
-  if (!showsToday) {
+function reportTimecard(messaging: MessagingPort, thisMonth: boolean, errorDays: number): void {
+  if (!thisMonth) {
     return;
   }
   messaging
@@ -110,6 +103,27 @@ function reportTimecard(
       errorDays,
     })
     .catch(console.error);
+}
+
+// Saves the month for the dashboard on every injection of this month's timecard.
+// The dashboard keeps one month, so another month's page is not saved
+function saveDashboardData(
+  storage: StoragePort,
+  tbody: HTMLTableSectionElement,
+  statutoryOvertime: number | null,
+  thisMonth: boolean,
+): void {
+  if (!thisMonth) {
+    return;
+  }
+  const now = new Date();
+  const dashboardData = toStorageData(
+    rawRowsToWorkDays(parseKotTable(tbody), now),
+    scrapeLeaveBalances(document),
+    now.toISOString(),
+    statutoryOvertime,
+  );
+  storage.setDashboardData(dashboardData).catch(console.error);
 }
 
 // 勤務中の行に対する推定値 (差分セル・退勤目安) を組み立てる
@@ -180,6 +194,8 @@ export function createContentScriptService(
 
     injectStyles();
 
+    const rows = tbody.querySelectorAll("tr");
+
     // Add diff header
     const headerRow = thead.querySelector("tr");
     const diffHeader = createDiffHeader();
@@ -195,8 +211,8 @@ export function createContentScriptService(
     let ipCumulativeDiffBase = 0;
     let clockOutTarget: Exclude<BannerData["clockOutTarget"], undefined> = null;
 
-    const rows = tbody.querySelectorAll("tr");
     const now = new Date();
+    const thisMonth = isThisMonthTimecard(rows, now);
     const ongoing = findCrossMidnightRow(rows, now);
 
     for (const row of rows) {
@@ -251,7 +267,7 @@ export function createContentScriptService(
     }
     const errorWork = collectErrorWork(rows, ongoing);
     renderErrorWork(banner, errorWork);
-    reportTimecard(messaging, rows, now, errorWork.length);
+    reportTimecard(messaging, thisMonth, errorWork.length);
     table.parentElement?.insertBefore(banner, table);
 
     // Tooltips
@@ -263,20 +279,10 @@ export function createContentScriptService(
       controller.start(ipRow, ipDiffCell, ipCumulativeDiffBase);
     }
 
-    // Auto-save dashboard data on every successful injection
-    const rawRows = parseKotTable(tbody);
-    const workDays = rawRowsToWorkDays(rawRows, new Date());
-    const leaveBalances = scrapeLeaveBalances(document);
-    const dashboardData = toStorageData(
-      workDays,
-      leaveBalances,
-      new Date().toISOString(),
-      statutoryOvertime,
-    );
-    storage.setDashboardData(dashboardData).catch(console.error);
+    saveDashboardData(storage, tbody, statutoryOvertime, thisMonth);
 
-    // Dashboard button
-    injectDashboardButton(table, storage, messaging);
+    // The button saves the page too, so on another month it only opens the dashboard
+    injectDashboardButton(table, storage, messaging, thisMonth);
 
     // KOT がテーブルを再描画すると差分列ごと消えるため、注入したヘッダの
     // 切断を監視して再注入する (issue #20)。observer は一度発火したら
