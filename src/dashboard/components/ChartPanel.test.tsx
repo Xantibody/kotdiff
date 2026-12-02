@@ -34,6 +34,7 @@ function makeSummary(overrides: Partial<DashboardSummary> = {}): DashboardSummar
     totalWorkDays: 20,
     workedDays: 5,
     remainingDays: 15,
+    remainingRequired: 120,
     totalActual: 40,
     totalExpected: 40,
     cumulativeDiff: 0,

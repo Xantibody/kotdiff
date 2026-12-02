@@ -1,6 +1,11 @@
-import { parseWorkTime, asDecimalHours } from "../../domain/value-objects/TimeRecord";
+import {
+  parseWorkTime,
+  asDecimalHours,
+  nowAsDecimalHours,
+} from "../../domain/value-objects/TimeRecord";
 import { parseAllTimeRecords } from "../../domain/services/WorkTimeParser";
-import { isDateTextOnJstDay } from "./KotDomHelpers";
+import { isOvernightShiftOngoing } from "../../domain/value-objects/InProgressWork";
+import { isDateTextOnJstDay } from "../../domain/value-objects/WorkDayDate";
 import { calcNightWork } from "../../domain/services/NightWorkCalculator";
 import { isLeaveSchedule } from "../../domain/services/LeaveScheduleDetector";
 import type { WorkDay } from "../../domain/entities/WorkDay";
@@ -29,7 +34,8 @@ function isCrossMidnightInProgress(raw: RawTableRow, now: Date): boolean {
   if (!isDateTextOnJstDay(raw.date, now, -1)) {
     return false;
   }
-  if (parseAllTimeRecords(raw.startTimeText).length === 0) {
+  const [startTime] = parseAllTimeRecords(raw.startTimeText);
+  if (startTime === undefined || !isOvernightShiftOngoing(startTime, nowAsDecimalHours(now))) {
     return false;
   }
   if (parseAllTimeRecords(raw.endTimeText).length > 0) {

@@ -1,5 +1,11 @@
-import { parseWorkTime, asDecimalHours } from "../../domain/value-objects/TimeRecord";
+import {
+  parseWorkTime,
+  asDecimalHours,
+  nowAsDecimalHours,
+} from "../../domain/value-objects/TimeRecord";
 import { parseAllTimeRecords } from "../../domain/services/WorkTimeParser";
+import { isOvernightShiftOngoing } from "../../domain/value-objects/InProgressWork";
+import { isDateTextOnJstDay } from "../../domain/value-objects/WorkDayDate";
 import type { InProgressRowData } from "../../domain/value-objects/InProgressWork";
 import type { DayTimeRecords } from "../../domain/services/TimeRecordErrorDetector";
 import { SATURDAY_CLASS, SUNDAY_CLASS, UNCOMPLETE_CLASS } from "./constants";
@@ -114,22 +120,6 @@ export function findLastClockInRow(rows: Iterable<Element>): Element | null {
   return last;
 }
 
-// 日付テキスト (例 "07/02（木）") が JST の now + dayOffset 日と一致するか。
-// DOM を持たない保存経路 (WorkDayMapper) からも使うため純関数として公開する
-export function isDateTextOnJstDay(dateText: string, now: Date, dayOffset: number): boolean {
-  const groups = /(?<month>\d{1,2})\/(?<day>\d{1,2})/u.exec(dateText)?.groups;
-  if (!groups) {
-    return false;
-  }
-  // KOT の表示日付は JST 基準のため、実行環境のタイムゾーンによらず JST で求める
-  // （nowAsDecimalHours と同じ +9h 手法）
-  const jstDay = new Date(now.getTime() + 9 * 60 * 60 * 1000);
-  jstDay.setUTCDate(jstDay.getUTCDate() + dayOffset);
-  return (
-    Number(groups.month) === jstDay.getUTCMonth() + 1 && Number(groups.day) === jstDay.getUTCDate()
-  );
-}
-
 function isDatedOnJstDay(row: Element, now: Date, dayOffset: number): boolean {
   return isDateTextOnJstDay(getCellText(row, "WORK_DAY"), now, dayOffset);
 }
@@ -168,7 +158,7 @@ export function detectInProgressRow(row: Element): InProgressRowData | null {
 
 // 日跨ぎ勤務中の行を検出する。退勤前に日付が変わると KOT は前日行を
 // エラー勤務（specific-uncomplete）にするため isWorkingDay では拾えない。
-// 「昨日の日付 + エラー勤務 + 出勤打刻あり退勤打刻なし」を勤務継続中とみなす。
+// 「昨日の日付 + エラー勤務 + 出勤打刻あり退勤打刻なし + 出勤から 16 時間以内」を勤務継続中とみなす。
 export function detectCrossMidnightInProgressRow(
   row: Element,
   now: Date,
@@ -179,7 +169,10 @@ export function detectCrossMidnightInProgressRow(
   if (!isDatedYesterday(row, now)) {
     return null;
   }
-  return detectInProgressRow(row);
+  const data = detectInProgressRow(row);
+  return data !== null && isOvernightShiftOngoing(data.startTime, nowAsDecimalHours(now))
+    ? data
+    : null;
 }
 
 // 勤務中とみなすのは当日の行のみ。KOT は日付が変わるまで打刻忘れ行をエラー勤務に

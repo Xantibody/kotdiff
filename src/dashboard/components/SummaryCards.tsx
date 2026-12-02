@@ -12,7 +12,7 @@ interface SummaryCardsProps {
 }
 
 export function SummaryCards({ summary }: SummaryCardsProps): ReactElement {
-  const remainingRequired = summary.remainingDays * DEFAULT_EXPECTED_HOURS - summary.cumulativeDiff;
+  const { remainingRequired } = summary;
 
   // 残業量に応じたバッジ (ネストした三項演算子を避けるため変数に抽出)
   let overtimeBadge: ReactElement;

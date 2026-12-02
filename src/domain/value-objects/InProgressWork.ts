@@ -1,5 +1,6 @@
 import { asDecimalHours } from "./TimeRecord";
 import type { DecimalHours } from "./TimeRecord";
+import { MAX_SHIFT_HOURS } from "../constants";
 
 export interface InProgressRowData {
   readonly startTime: DecimalHours;
@@ -17,6 +18,12 @@ export interface ClockOutTarget {
   readonly remainingHours: number;
   // 退勤目安時刻（decimal hours。以後追加の休憩を取らない前提の概算）
   readonly targetTime: number;
+}
+
+// Whether a shift that started yesterday at startTime can still be going on at now (JST hours).
+// KOT shows a forgotten clock-out the same way as a night shift, so the length tells them apart
+export function isOvernightShiftOngoing(startTime: number, now: DecimalHours): boolean {
+  return now + 24 - startTime <= MAX_SHIFT_HOURS;
 }
 
 // 月の時間貯金が ±0 になる退勤目安を求める (issue #53)

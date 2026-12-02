@@ -18,14 +18,14 @@ export function App(): ReactElement {
     const load = async (): Promise<void> => {
       const data = await chromeStorageAdapter.getDashboardData();
       if (data) {
-        setSummary(buildDashboardSummary(data));
+        setSummary(buildDashboardSummary(data, new Date()));
         setGeneratedAt(data.generatedAt);
       }
     };
     void load();
     // KOT ページ側の再注入で保存し直されたデータを開きっぱなしでも反映する (issue #29)
     return onDashboardDataChanged((data) => {
-      setSummary(buildDashboardSummary(data));
+      setSummary(buildDashboardSummary(data, new Date()));
       setGeneratedAt(data.generatedAt);
     });
   }, []);

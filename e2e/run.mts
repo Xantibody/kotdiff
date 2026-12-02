@@ -71,8 +71,24 @@ function extensionId(dir: string): string {
   return hex.replaceAll(/[\da-f]/gu, (c) => String.fromCodePoint(97 + Number.parseInt(c, 16)));
 }
 
+// The extension compares each row's date with the real clock (a blank day before today is
+// no longer a remaining day), so the fixture's February is moved to next month (JST)
+// to keep every row in the future whenever the test runs
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const FIXTURE_MONTH = String(
+  ((new Date(Date.now() + JST_OFFSET_MS).getUTCMonth() + 1) % 12) + 1,
+).padStart(2, "0");
+
+function fixtureDate(day: string): string {
+  return `${FIXTURE_MONTH}/${day}`;
+}
+
 async function serveFixture(): Promise<Fixture> {
-  const html = await readFile(new URL("kot-fixture.html", import.meta.url), "utf8");
+  const original = await readFile(new URL("kot-fixture.html", import.meta.url), "utf8");
+  const html = original.replaceAll(
+    />02\/(?<day>\d{2})/gu,
+    (_match, day: string) => `>${fixtureDate(day)}`,
+  );
   const emptied = html.replace(
     '<td id="statutory-overtime">2.00</td>',
     '<td id="statutory-overtime"></td>',
@@ -150,7 +166,7 @@ async function checkKotPage(url: string): Promise<void> {
   check(
     "エラー勤務の一覧は日・時刻・打刻を書く",
     page.errorItems,
-    "02/06（金） 09:00 出勤の退勤打刻がない",
+    `${fixtureDate("06")}（金） 09:00 出勤の退勤打刻がない`,
   );
 }
 

@@ -328,6 +328,11 @@ describe("rawRowsToWorkDays (cross-midnight in-progress)", () => {
     expect(days[0]?.working).toBe(false);
   });
 
+  test("出勤から 16 時間を超えた前日行は退勤忘れエラーであり working false", () => {
+    const days = rawRowsToWorkDays([makeCrossMidnightRaw()], new Date("2026-07-03T09:00:00+09:00"));
+    expect(days[0]?.working).toBe(false);
+  });
+
   test("エラーのない通常行の working は従来どおり", () => {
     const days = rawRowsToWorkDays([makeRaw()], jst0703_0008);
     expect(days[0]?.working).toBe(true);
