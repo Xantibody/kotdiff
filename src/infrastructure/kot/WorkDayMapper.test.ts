@@ -1,6 +1,8 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { rawRowToWorkDay, rawRowsToWorkDays, workDayToDashboardRow } from "./WorkDayMapper";
 import type { RawTableRow } from "./RawTableRow";
+
+vi.setConfig({ testTimeout: 5000 });
 
 function makeRaw(overrides: Partial<RawTableRow> = {}): RawTableRow {
   return {
@@ -27,19 +29,21 @@ function makeRaw(overrides: Partial<RawTableRow> = {}): RawTableRow {
 describe("rawRowToWorkDay", () => {
   test("typical weekday raw row", () => {
     const day = rawRowToWorkDay(makeRaw());
-    expect(day.date).toBe("03/04");
-    expect(day.dayType).toBe("平日");
-    expect(day.isWeekend).toBe(false);
-    expect(day.working).toBe(true);
-    expect(day.actual).toBe(8);
-    expect(day.fixedWork).toBe(8);
-    expect(day.breakTime).toBe(1);
-    expect(day.startTime).toBe(9);
-    expect(day.endTime).toBe(18);
-    expect(day.breakStarts).toEqual([12]);
-    expect(day.breakEnds).toEqual([13]);
-    expect(day.schedule).toBeNull();
-    expect(day.nightOvertime).toBe(0);
+    expect(day).toMatchObject({
+      date: "03/04",
+      dayType: "平日",
+      isWeekend: false,
+      working: true,
+      actual: 8,
+      fixedWork: 8,
+      breakTime: 1,
+      startTime: 9,
+      endTime: 18,
+      breakStarts: [12],
+      breakEnds: [13],
+      schedule: null,
+      nightOvertime: 0,
+    });
   });
 
   test("saturday — isWeekend true, working false", () => {
@@ -229,8 +233,8 @@ describe("workDayToDashboardRow", () => {
     const row = workDayToDashboardRow(day);
     expect(row.startTime).toBe("9:00");
     expect(row.endTime).toBe("18:00");
-    expect(row.breakStarts).toEqual(["12:00"]);
-    expect(row.breakEnds).toEqual(["13:00"]);
+    expect(row.breakStarts).toStrictEqual(["12:00"]);
+    expect(row.breakEnds).toStrictEqual(["13:00"]);
   });
 
   test("converts 9.5 → '9:30' and 18.5 → '18:30'", () => {
@@ -257,41 +261,43 @@ describe("workDayToDashboardRow", () => {
   test("round-trip: rawRowToWorkDay then workDayToDashboardRow preserves string-compatible fields", () => {
     const raw = makeRaw();
     const row = workDayToDashboardRow(rawRowToWorkDay(raw));
-    expect(row.date).toBe(raw.date);
-    expect(row.dayType).toBe(raw.dayType);
-    expect(row.isWeekend).toBe(false);
-    expect(row.working).toBe(true);
-    expect(row.actual).toBe(8);
-    expect(row.fixedWork).toBe(8);
-    expect(row.breakTime).toBe(1);
-    expect(row.startTime).toBe("9:00");
-    expect(row.endTime).toBe("18:00");
-    expect(row.breakStarts).toEqual(["12:00"]);
-    expect(row.breakEnds).toEqual(["13:00"]);
-    expect(row.schedule).toBeNull();
-    expect(row.nightOvertime).toBe(0);
+    expect(row).toMatchObject({
+      date: raw.date,
+      dayType: raw.dayType,
+      isWeekend: false,
+      working: true,
+      actual: 8,
+      fixedWork: 8,
+      breakTime: 1,
+      startTime: "9:00",
+      endTime: "18:00",
+      breakStarts: ["12:00"],
+      breakEnds: ["13:00"],
+      schedule: null,
+      nightOvertime: 0,
+    });
   });
 });
+
+function makeCrossMidnightRaw(overrides: Partial<RawTableRow> = {}): RawTableRow {
+  return makeRaw({
+    date: "07/02（木）",
+    allWorkMinuteText: "",
+    endTimeText: "",
+    restMinuteText: "",
+    restStartTimeText: "",
+    restEndTimeText: "",
+    hasError: true,
+    scheduleText: "複数回休憩",
+    ...overrides,
+  });
+}
 
 // 日跨ぎ勤務中 (退勤前に日付が変わり前日行がエラー勤務になる) の保存経路の扱い。
 // 画面側 (ContentScriptService) と同じく勤務日として保存しないと、
 // ダッシュボードの残り日数・進捗の分母が勤務中の夜間だけ 1 日ずれる
 describe("rawRowsToWorkDays (cross-midnight in-progress)", () => {
   const jst0703_0008 = new Date("2026-07-03T00:08:00+09:00");
-
-  function makeCrossMidnightRaw(overrides: Partial<RawTableRow> = {}): RawTableRow {
-    return makeRaw({
-      date: "07/02（木）",
-      allWorkMinuteText: "",
-      endTimeText: "",
-      restMinuteText: "",
-      restStartTimeText: "",
-      restEndTimeText: "",
-      hasError: true,
-      scheduleText: "複数回休憩",
-      ...overrides,
-    });
-  }
 
   test("最後の出勤打刻行が前日日付・退勤なしなら working true", () => {
     const days = rawRowsToWorkDays([makeCrossMidnightRaw()], jst0703_0008);

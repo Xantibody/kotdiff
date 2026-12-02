@@ -1,8 +1,10 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import { WeekdayAvgChart } from "./WeekdayAvgChart";
 import type { DailyRowSummary } from "../../../domain/aggregates/WorkMonth";
 import { makeWorkedRow, makeUnworkedRow, makeRow } from "../../test-helpers";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("WeekdayAvgChart", () => {
   test("shows no-data message when rows is empty", () => {
@@ -49,7 +51,7 @@ describe("WeekdayAvgChart", () => {
     ];
     const { container } = render(<WeekdayAvgChart rows={rows} />);
     const bars = container.querySelectorAll("rect.chart-bar");
-    expect(bars.length).toBe(2);
+    expect(bars).toHaveLength(2);
   });
 
   test("shows the grand average reference label", () => {
@@ -59,6 +61,7 @@ describe("WeekdayAvgChart", () => {
   });
 
   test("all bars fit within the viewBox when leading weekdays have no data", () => {
+    expect.hasAssertions();
     // 水木金のみデータあり。棒は元の曜日 index ではなく描画順で配置しないと
     // viewBox(W=700)からはみ出す。
     const rows = [

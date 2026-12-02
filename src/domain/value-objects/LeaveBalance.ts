@@ -19,13 +19,13 @@ export function createLeaveBalance(
 }
 
 export function parseLeaveBalanceText(text: string): { used: number; remaining: number | null } {
-  const normalized = text.replaceAll(/\s+/g, " ").trim();
+  const normalized = text.replaceAll(/\s+/gu, " ").trim();
 
-  const remainingMatch = normalized.match(/残\s*([\d.]+)/);
-  const remaining = remainingMatch ? Number.parseFloat(remainingMatch[1] ?? "") : null;
+  const remainingDays = /残\s*(?<days>[\d.]+)/u.exec(normalized)?.groups?.days;
+  const remaining = remainingDays === undefined ? null : Number(remainingDays);
 
-  const usedMatch = normalized.match(/^([\d.]+)/);
-  const used = usedMatch ? Number.parseFloat(usedMatch[1] ?? "") : 0;
+  const usedDays = /^(?<days>[\d.]+)/u.exec(normalized)?.groups?.days;
+  const used = usedDays === undefined ? 0 : Number(usedDays);
 
   return { used, remaining };
 }

@@ -45,7 +45,7 @@ import { scrapeStatutoryOvertime } from "../infrastructure/kot/StatutoryOvertime
 import { toStorageData } from "./DashboardMapper";
 
 export interface ContentScriptServiceInstance {
-  run(): void;
+  run: () => void;
 }
 
 const TABLE_SELECTOR = ".htBlock-adjastableTableF_inner > table";
@@ -123,9 +123,9 @@ export function createContentScriptService(
     return dom.querySelector(`${TABLE_SELECTOR} th.${KOTDIFF_MARKER_CLASS}`) !== null;
   }
 
-  function inject(): void {
-    const table = dom.querySelector<HTMLTableElement>(TABLE_SELECTOR);
-    if (!table) {
+  function inject(reinject: () => void): void {
+    const table = dom.querySelector(TABLE_SELECTOR);
+    if (!(table instanceof HTMLTableElement)) {
       console.debug("[kotdiff] table not found");
       return;
     }
@@ -248,7 +248,7 @@ export function createContentScriptService(
         if (isAlreadyInjected()) {
           return;
         }
-        run();
+        reinject();
       });
     }
   }
@@ -261,7 +261,7 @@ export function createContentScriptService(
     injecting = true;
 
     if (dom.querySelector(TABLE_SELECTOR)) {
-      inject();
+      inject(run);
       injecting = false;
       return;
     }
@@ -270,7 +270,7 @@ export function createContentScriptService(
     dom.waitForElement(
       TABLE_SELECTOR,
       () => {
-        inject();
+        inject(run);
         injecting = false;
       },
       {

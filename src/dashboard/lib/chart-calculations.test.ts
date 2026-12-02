@@ -1,5 +1,7 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { describeArc, extractWeekday, polarToCartesian } from "./chart-calculations";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("extractWeekday", () => {
   test("extracts weekday from full-width parentheses", () => {
@@ -47,7 +49,7 @@ describe("polarToCartesian", () => {
 describe("describeArc", () => {
   test("returns a string starting with M and containing A", () => {
     const d = describeArc(100, 100, 50, 0, 90);
-    expect(d).toMatch(/^M /);
+    expect(d).toMatch(/^M /u);
     expect(d).toContain(" A ");
   });
 

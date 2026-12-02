@@ -1,6 +1,8 @@
-import { describe, test, expect, vi, afterEach } from "vite-plus/test";
+import { describe, test, expect, vi, onTestFinished } from "vite-plus/test";
 import { createPeriodicUpdateController } from "./PeriodicUpdateController";
 import type { TimerPort } from "./ports/TimerPort";
+
+vi.setConfig({ testTimeout: 5000 });
 
 // Create a mock TimerPort
 function createMockTimerPort(): TimerPort & {
@@ -46,11 +48,11 @@ describe("PeriodicUpdateController", () => {
 
   test("cleanup: removal callback calls stopTimer and stopObserver", () => {
     const mockPort = createMockTimerPort();
-    const stopTimerSpy = vi.fn();
-    const stopObserverSpy = vi.fn();
+    const stopTimerSpy = vi.fn<() => void>();
+    const stopObserverSpy = vi.fn<() => void>();
     let capturedRemoval: (() => void) | undefined;
 
-    vi.spyOn(mockPort, "setInterval").mockImplementation(() => stopTimerSpy);
+    vi.spyOn(mockPort, "setInterval").mockReturnValue(stopTimerSpy);
     vi.spyOn(mockPort, "observeRemoval").mockImplementation((_el, onRemoved) => {
       capturedRemoval = onRemoved;
       return stopObserverSpy;
@@ -119,17 +121,18 @@ function createInProgressRow(): HTMLTableRowElement {
   restEndCell.textContent = "";
   tr.append(startCell, endCell, workCell, restStartCell, restEndCell);
   document.body.append(tr);
+  onTestFinished(() => {
+    document.body.innerHTML = "";
+  });
   return tr;
 }
 
 describe("PeriodicUpdateController with in-progress row", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    document.body.innerHTML = "";
-  });
-
   test("updates diff cell text on interval tick with in-progress data", () => {
     vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const mockPort = createMockTimerPort();
     const controller = createPeriodicUpdateController(mockPort);
 

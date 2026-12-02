@@ -1,7 +1,9 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import { LeaveBalanceChart } from "./LeaveBalanceChart";
 import type { LeaveBalance } from "../../../types";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("LeaveBalanceChart", () => {
   test("shows no-data message when leaveBalances is empty", () => {

@@ -1,13 +1,15 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 
 import { defined } from "../../test-utils";
 import { parseRow, rawRowToDashboardRow, parseKotTable } from "./KotTableParser";
 import type { RawTableRow } from "./RawTableRow";
 
+vi.setConfig({ testTimeout: 5000 });
+
 function createRow(
-  data: Record<string, string>,
-  classes: Record<string, string[]> = {},
-  pCells: string[] = [],
+  data: Readonly<Record<string, string>>,
+  classes: Readonly<Record<string, readonly string[]>> = {},
+  pCells: readonly string[] = [],
 ): Element {
   const doc = document;
   const tr = doc.createElement("tr");
@@ -131,16 +133,18 @@ describe("rawRowToDashboardRow", () => {
       hasError: false,
     } satisfies RawTableRow;
     const row = rawRowToDashboardRow(raw);
-    expect(row.date).toBe("03/04");
-    expect(row.isWeekend).toBe(false);
-    expect(row.working).toBe(true);
-    expect(row.actual).toBe(8);
-    expect(row.fixedWork).toBe(8);
-    expect(row.breakTime).toBe(1);
-    expect(row.startTime).toBe("9:00");
-    expect(row.endTime).toBe("18:00");
-    expect(row.breakStarts).toEqual(["12:00"]);
-    expect(row.breakEnds).toEqual(["13:00"]);
+    expect(row).toMatchObject({
+      date: "03/04",
+      isWeekend: false,
+      working: true,
+      actual: 8,
+      fixedWork: 8,
+      breakTime: 1,
+      startTime: "9:00",
+      endTime: "18:00",
+      breakStarts: ["12:00"],
+      breakEnds: ["13:00"],
+    });
   });
 
   test("weekend day with empty schedule is not working", () => {

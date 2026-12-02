@@ -1,10 +1,12 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { toStorageData } from "./DashboardMapper";
 
 import { defined } from "../test-utils";
 import type { WorkDay } from "../domain/entities/WorkDay";
 import type { LeaveBalance } from "../domain/value-objects/LeaveBalance";
 import { asDecimalHours } from "../domain/value-objects/TimeRecord";
+
+vi.setConfig({ testTimeout: 5000 });
 
 function dh(n: number) {
   return asDecimalHours(n);
@@ -50,8 +52,8 @@ describe("toStorageData", () => {
     const row = defined(result.rows[0]);
     expect(row.startTime).toBe("9:00");
     expect(row.endTime).toBe("18:00");
-    expect(row.breakStarts).toEqual(["12:00"]);
-    expect(row.breakEnds).toEqual(["13:00"]);
+    expect(row.breakStarts).toStrictEqual(["12:00"]);
+    expect(row.breakEnds).toStrictEqual(["13:00"]);
   });
 
   test("preserves date, dayType, isWeekend fields", () => {
@@ -69,7 +71,7 @@ describe("toStorageData", () => {
       { label: "代休", used: 1, remaining: null },
     ];
     const result = toStorageData([], leaves, "2026-03-01T00:00:00Z");
-    expect(result.leaveBalances).toEqual(leaves);
+    expect(result.leaveBalances).toStrictEqual(leaves);
   });
 
   test("handles multiple days in order", () => {

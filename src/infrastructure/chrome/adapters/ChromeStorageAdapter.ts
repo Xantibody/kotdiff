@@ -22,7 +22,7 @@ export const chromeStorageAdapter = {
 // 再マウントでリスナーが累積しないようにするため)
 export function onDashboardDataChanged(handler: (data: DashboardData) => void): () => void {
   const listener = (
-    changes: Record<string, chrome.storage.StorageChange>,
+    changes: Readonly<Record<string, chrome.storage.StorageChange>>,
     areaName: string,
   ): void => {
     if (areaName !== "local") {

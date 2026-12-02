@@ -1,5 +1,6 @@
 import type { LeaveBalance } from "./domain/value-objects/LeaveBalance";
-export type { LeaveBalance };
+
+export type { LeaveBalance } from "./domain/value-objects/LeaveBalance";
 
 // KOT (KingOfTime) day type values extracted from the WORK_DAY_TYPE column
 export type KotDayType =
@@ -83,20 +84,20 @@ function isDashboardRow(v: unknown): v is DashboardRow {
   }
   const o = v as Record<string, unknown>;
   return (
-    typeof o["date"] === "string" &&
-    typeof o["dayType"] === "string" &&
-    typeof o["isWeekend"] === "boolean" &&
-    isNumberOrNull(o["actual"]) &&
-    isNumberOrNull(o["fixedWork"]) &&
-    isNumberOrNull(o["overtime"]) &&
-    isNumberOrNull(o["breakTime"]) &&
-    isStringOrNull(o["startTime"]) &&
-    isStringOrNull(o["endTime"]) &&
-    isStringArray(o["breakStarts"]) &&
-    isStringArray(o["breakEnds"]) &&
-    isStringOrNull(o["schedule"]) &&
-    typeof o["working"] === "boolean" &&
-    isNumberOrNull(o["nightOvertime"])
+    typeof o.date === "string" &&
+    typeof o.dayType === "string" &&
+    typeof o.isWeekend === "boolean" &&
+    isNumberOrNull(o.actual) &&
+    isNumberOrNull(o.fixedWork) &&
+    isNumberOrNull(o.overtime) &&
+    isNumberOrNull(o.breakTime) &&
+    isStringOrNull(o.startTime) &&
+    isStringOrNull(o.endTime) &&
+    isStringArray(o.breakStarts) &&
+    isStringArray(o.breakEnds) &&
+    isStringOrNull(o.schedule) &&
+    typeof o.working === "boolean" &&
+    isNumberOrNull(o.nightOvertime)
   );
 }
 
@@ -105,11 +106,7 @@ function isLeaveBalance(v: unknown): v is LeaveBalance {
     return false;
   }
   const o = v as Record<string, unknown>;
-  return (
-    typeof o["label"] === "string" &&
-    typeof o["used"] === "number" &&
-    isNumberOrNull(o["remaining"])
-  );
+  return typeof o.label === "string" && typeof o.used === "number" && isNumberOrNull(o.remaining);
 }
 
 export function isDashboardData(v: unknown): v is DashboardData {
@@ -117,13 +114,13 @@ export function isDashboardData(v: unknown): v is DashboardData {
     return false;
   }
   const obj = v as Record<string, unknown>;
-  if (!Array.isArray(obj["rows"])) {
+  if (!Array.isArray(obj.rows)) {
     return false;
   }
-  if (!Array.isArray(obj["leaveBalances"])) {
+  if (!Array.isArray(obj.leaveBalances)) {
     return false;
   }
-  if (typeof obj["generatedAt"] !== "string") {
+  if (typeof obj.generatedAt !== "string") {
     return false;
   }
   const { statutoryOvertime } = obj;
@@ -134,10 +131,10 @@ export function isDashboardData(v: unknown): v is DashboardData {
   ) {
     return false;
   }
-  if (!obj["rows"].every(isDashboardRow)) {
+  if (!obj.rows.every(isDashboardRow)) {
     return false;
   }
-  if (!obj["leaveBalances"].every(isLeaveBalance)) {
+  if (!obj.leaveBalances.every(isLeaveBalance)) {
     return false;
   }
   return true;

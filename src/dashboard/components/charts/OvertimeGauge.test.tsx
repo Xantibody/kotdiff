@@ -1,16 +1,22 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import { OvertimeGauge } from "./OvertimeGauge";
+import { defined } from "../../../test-utils";
+
+vi.setConfig({ testTimeout: 5000 });
 
 /** Extracts the start/end coordinates from an SVG arc path ("M x y A rx ry rot laf swf x y"). */
 function extractArcEndpoints(d: string): { x: number; y: number }[] {
-  const m = d.match(/^M (-?[\d.]+) (-?[\d.]+) A -?[\d.]+ -?[\d.]+ \d \d \d (-?[\d.]+) (-?[\d.]+)$/);
-  if (!m) {
+  const groups =
+    /^M (?<x1>-?[\d.]+) (?<y1>-?[\d.]+) A -?[\d.]+ -?[\d.]+ \d \d \d (?<x2>-?[\d.]+) (?<y2>-?[\d.]+)$/u.exec(
+      d,
+    )?.groups;
+  if (!groups) {
     throw new Error(`unexpected arc path: ${d}`);
   }
   return [
-    { x: Number(m[1]), y: Number(m[2]) },
-    { x: Number(m[3]), y: Number(m[4]) },
+    { x: Number(groups.x1), y: Number(groups.y1) },
+    { x: Number(groups.x2), y: Number(groups.y2) },
   ];
 }
 
@@ -75,17 +81,13 @@ describe("OvertimeGauge", () => {
   });
 
   test("progress arc stays within the viewBox for low overtime", () => {
+    expect.hasAssertions();
     // 4.5h = 上限45hの10%。短い進捗弧はゲージ始点付近にあり、
     // 描画領域の外にクリップされてはならない(issue #16)
     const { container } = render(<OvertimeGauge totalOvertime={4.5} />);
-    const svg = container.querySelector("svg");
-    if (!svg) {
-      throw new Error("svg not found");
-    }
-    const { width, height } = getViewBox(svg);
-    const progress = container.querySelector("path.chart-gauge");
-    expect(progress).toBeInTheDocument();
-    for (const { x, y } of extractArcEndpoints(progress?.getAttribute("d") ?? "")) {
+    const { width, height } = getViewBox(defined(container.querySelector("svg")));
+    const progress = defined(container.querySelector("path.chart-gauge"));
+    for (const { x, y } of extractArcEndpoints(defined(progress.getAttribute("d")))) {
       expect(x).toBeGreaterThanOrEqual(0);
       expect(x).toBeLessThanOrEqual(width);
       expect(y).toBeGreaterThanOrEqual(0);
@@ -94,16 +96,13 @@ describe("OvertimeGauge", () => {
   });
 
   test("all arc endpoints stay within the viewBox", () => {
+    expect.hasAssertions();
     const { container } = render(<OvertimeGauge totalOvertime={45} />);
-    const svg = container.querySelector("svg");
-    if (!svg) {
-      throw new Error("svg not found");
-    }
-    const { width, height } = getViewBox(svg);
+    const { width, height } = getViewBox(defined(container.querySelector("svg")));
     const paths = container.querySelectorAll("path");
     expect(paths.length).toBeGreaterThan(0);
     for (const path of paths) {
-      for (const { x, y } of extractArcEndpoints(path.getAttribute("d") ?? "")) {
+      for (const { x, y } of extractArcEndpoints(defined(path.getAttribute("d")))) {
         expect(x).toBeGreaterThanOrEqual(0);
         expect(x).toBeLessThanOrEqual(width);
         expect(y).toBeGreaterThanOrEqual(0);
@@ -114,11 +113,9 @@ describe("OvertimeGauge", () => {
 
   test("progress arc starts at the bottom-left of the gauge", () => {
     const { container } = render(<OvertimeGauge totalOvertime={4.5} />);
-    const progress = container.querySelector("path.chart-gauge");
-    const [start] = extractArcEndpoints(progress?.getAttribute("d") ?? "");
-    if (!start) {
-      throw new Error("start point not found");
-    }
+    const progress = defined(container.querySelector("path.chart-gauge"));
+    const d = defined(progress.getAttribute("d"));
+    const start = defined(extractArcEndpoints(d)[0]);
     // ゲージ中心は (120, 120)。開口部が真下の270°ゲージは
     // 225°、つまり中心より左下から始まる
     expect(start.x).toBeLessThan(120);

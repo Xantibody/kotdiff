@@ -1,8 +1,10 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ChartPanel } from "./ChartPanel";
 import type { DashboardSummary, WorkedDailyRow } from "../../domain/aggregates/WorkMonth";
+
+vi.setConfig({ testTimeout: 5000 });
 
 function makeRow(overrides: Partial<WorkedDailyRow> = {}): WorkedDailyRow {
   return {
@@ -52,15 +54,13 @@ describe("ChartPanel", () => {
     expect(screen.getByText("チャート")).toBeInTheDocument();
   });
 
-  test("renders all chart type buttons", () => {
-    render(<ChartPanel summary={makeSummary()} />);
-    expect(screen.getByText("累積差分")).toBeInTheDocument();
-    expect(screen.getByText("日別労働時間")).toBeInTheDocument();
-    expect(screen.getByText("曜日別平均")).toBeInTheDocument();
-    expect(screen.getByText("出退勤レンジ")).toBeInTheDocument();
-    expect(screen.getByText("残業ゲージ")).toBeInTheDocument();
-    expect(screen.getByText("休暇残日数")).toBeInTheDocument();
-  });
+  test.each(["累積差分", "日別労働時間", "曜日別平均", "出退勤レンジ", "残業ゲージ", "休暇残日数"])(
+    "renders the %s chart type button",
+    (label) => {
+      render(<ChartPanel summary={makeSummary()} />);
+      expect(screen.getByText(label)).toBeInTheDocument();
+    },
+  );
 
   test("shows cumulative diff chart by default", () => {
     render(<ChartPanel summary={makeSummary()} />);
@@ -69,6 +69,7 @@ describe("ChartPanel", () => {
   });
 
   test("switches to daily hours chart when button clicked", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<ChartPanel summary={makeSummary()} />);
 
@@ -78,6 +79,7 @@ describe("ChartPanel", () => {
   });
 
   test("switches to overtime gauge when button clicked", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<ChartPanel summary={makeSummary({ totalOvertime: 10 })} />);
 
@@ -90,6 +92,7 @@ describe("ChartPanel", () => {
   });
 
   test("switches to leave balance chart when button clicked", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     const summary = makeSummary({
       leaveBalances: [{ label: "有給", used: 3, remaining: 7 }],
@@ -102,6 +105,7 @@ describe("ChartPanel", () => {
   });
 
   test("switches to weekday avg chart when button clicked", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<ChartPanel summary={makeSummary()} />);
 
@@ -112,6 +116,7 @@ describe("ChartPanel", () => {
   });
 
   test("switches to work range chart when button clicked", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<ChartPanel summary={makeSummary()} />);
 

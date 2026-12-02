@@ -38,6 +38,8 @@ export default defineConfig({
     // デフォルト除外(**/node_modules/** 等)を上書きせず追加する
     exclude: [...configDefaults.exclude, ".direnv/**", ".claude/**"],
     setupFiles: ["./src/test-setup.ts"],
+    // テストごとにモックの呼び出し記録を消す (各テストの beforeEach で vi.clearAllMocks しない)
+    clearMocks: true,
   },
 
   lint: {
@@ -146,8 +148,6 @@ export default defineConfig({
       "eslint/no-console": ["error", { allow: ["debug", "warn", "error"] }],
       // 値と型の import 文の分離は consistent-type-specifier-style と整合させる
       "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
-      // テスト専用の規則が entry point の top-level 実行を誤検知するため無効化
-      "jest/require-hook": "off",
       // fire-and-forget の .catch(console.error) パターンを許容する
       "promise/prefer-await-to-then": "off",
       // 合成ルート (application 層) は依存の集約が役割のため上限を緩める
@@ -158,52 +158,88 @@ export default defineConfig({
       "typescript/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],
       // dashboard の CSS は副作用 import でバンドルに入れる
       "import/no-unassigned-import": ["error", { allow: ["**/*.css"] }],
-
-      // oxlint 1.47 → 1.94 (Vite+ 移行) で新たに違反が出た規則。既存コードで約 3,000 件あり、
-      // 一括で直すと差分が読めないため、採否を規則ごとに別の変更で決めるまで更新前の強さに留める
-      "eslint/no-shadow": "off",
-      "eslint/no-use-before-define": "off",
-      "eslint/one-var": "off",
-      "eslint/prefer-named-capture-group": "off",
-      "eslint/require-unicode-regexp": "off",
-      "import/newline-after-import": "off",
-      "node/no-sync": "off",
-      "react/forbid-component-props": "off",
+      // 宣言は 1 文 1 変数に揃える (既定の always は複数宣言を 1 文にまとめさせる)
+      "eslint/one-var": ["error", "never"],
+      // 文言をリソースに分ける (i18n) ための規則。UI は日本語だけで分ける予定がなく、{"日"} と包むか
+      // 定数に移すかでしか通せない。どちらも画面の文言をコンポーネントの中で読めなくするだけで、防げる誤りが無い
       "react/jsx-no-literals": "off",
-      "typescript/dot-notation": "off",
-      "typescript/method-signature-style": "off",
-      "typescript/no-unnecessary-type-parameters": "off",
-      "typescript/non-nullable-type-assertion-style": "off",
-      "typescript/prefer-readonly-parameter-types": "off",
-      "typescript/prefer-regexp-exec": "off",
-      "typescript/strict-void-return": "off",
-      "unicorn/consistent-function-scoping": "off",
-      "unicorn/import-style": "off",
-      "unicorn/prefer-export-from": "off",
-      "unicorn/prefer-module": "off",
-      "unicorn/prefer-number-coercion": "off",
-      "unicorn/prefer-ternary": "off",
-      "vitest/consistent-test-it": "off",
-      "vitest/max-expects": "off",
-      "vitest/no-conditional-expect": "off",
-      "vitest/no-conditional-in-test": "off",
-      "vitest/no-hooks": "off",
+      // 自前のコンポーネントの見た目はコンポーネント側で決める。ui/ の部品 (shadcn/ui の写し) は
+      // className を受けて呼び出し側で見た目を足すのが API なので、それだけ許す
+      "react/forbid-component-props": [
+        "error",
+        {
+          forbid: [
+            { propName: "className", allowedForPatterns: ["Badge", "Card*", "Table*"] },
+            "style",
+          ],
+        },
+      ],
+      // 引数は読むだけにする。DOM の型は書き換えるのが役割 (セルに文字を入れる等) なので除く
+      "typescript/prefer-readonly-parameter-types": [
+        "error",
+        {
+          treatMethodsAsReadonly: true,
+          allow: [
+            {
+              from: "lib",
+              name: [
+                "Date",
+                "Document",
+                "Element",
+                "HTMLElement",
+                "HTMLTableElement",
+                "HTMLTableCellElement",
+                "HTMLTableRowElement",
+                "HTMLTableSectionElement",
+                "SVGSVGElement",
+              ],
+            },
+            // ui/ の部品が DOM 要素へ透過する React の属性型。style や children の中まで
+            // 書き換え可能な型で、こちらでは readonly にできない
+            {
+              from: "package",
+              package: "@types/react",
+              name: ["HTMLAttributes", "ThHTMLAttributes", "TdHTMLAttributes"],
+            },
+            // chrome API がリスナーに渡す型と、モックが受ける引数の型。入れ子の配列やオブジェクトまで
+            // 書き換え可能な型で、Readonly<> で包んでも浅くしか効かない
+            {
+              from: "package",
+              package: "@types/chrome",
+              name: ["Tab", "OnClickData", "MessageSender", "StorageChange", "QueryInfo"],
+            },
+            // cn が clsx へ渡す型。ClassValue[] と Record<string, any> を含む再帰型で、readonly にできない
+            { from: "package", package: "clsx", name: ["ClassValue"] },
+          ],
+        },
+      ],
+      // describe の中でも test で書く
+      "vitest/consistent-test-it": ["error", { fn: "test", withinDescribe: "test" }],
+      // expect が一度も走らずに通るのは、非同期・ループ・コールバックの中に expect があるテストだけ
+      "vitest/prefer-expect-assertions": [
+        "error",
+        {
+          onlyFunctionsWithAsyncKeyword: true,
+          onlyFunctionsWithExpectInLoop: true,
+          onlyFunctionsWithExpectInCallback: true,
+        },
+      ],
+      // 最上位の describe はテスト対象のクラス名・関数名 (BannerRenderer) をそのまま書く
+      "vitest/prefer-lowercase-title": ["error", { ignoreTopLevelDescribe: true }],
+      // prefer-importing-vitest-globals と正反対の規則で、両方は守れない。テストは vite-plus/test から
+      // 明示 import する側を取る (globals: true は Testing Library の後片付けのためだけに使う)
       "vitest/no-importing-vitest-globals": "off",
-      "vitest/padding-around-test-blocks": "off",
-      "vitest/prefer-called-with": "off",
-      "vitest/prefer-expect-assertions": "off",
-      "vitest/prefer-expect-resolves": "off",
-      "vitest/prefer-lowercase-title": "off",
-      "vitest/prefer-mock-return-shorthand": "off",
-      "vitest/prefer-strict-equal": "off",
-      "vitest/prefer-to-have-length": "off",
-      "vitest/require-hook": "off",
-      "vitest/require-mock-type-parameters": "off",
-      "vitest/require-test-timeout": "off",
-      "vitest/require-to-throw-message": "off",
-      "vitest/require-top-level-describe": "off",
     },
     overrides: [
+      {
+        // entry point は top-level で起動するのが役割。vitest の require-hook はテストの
+        // セットアップを hook に入れさせる規則で、拡張の起動処理には当てはまらない
+        files: ["src/content.ts", "src/background.ts"],
+        rules: {
+          "jest/require-hook": "off",
+          "vitest/require-hook": "off",
+        },
+      },
       {
         // テスト・テストヘルパ向けの緩和
         files: [
@@ -242,23 +278,6 @@ export default defineConfig({
           "typescript/consistent-type-definitions": "off",
           "typescript/consistent-indexed-object-style": "off",
           "import/no-unassigned-import": "off",
-        },
-      },
-      {
-        // jest-dom のマッチャーを vite-plus/test へ足す型拡張。マージのために本体の無い
-        // interface と、元の宣言と同じ型引数 (未使用の T を含む) が必要
-        files: ["src/test-matchers.d.ts"],
-        rules: {
-          "typescript/no-empty-interface": "off",
-          "typescript/no-empty-object-type": "off",
-          "eslint/no-unused-vars": "off",
-        },
-      },
-      {
-        // expect.extend にはマッチャー一式を渡すため名前空間 import が必要
-        files: ["src/test-setup.ts"],
-        rules: {
-          "import/no-namespace": "off",
         },
       },
       {

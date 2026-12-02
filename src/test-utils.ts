@@ -1,5 +1,5 @@
-export function defined<T>(x: T | undefined): T {
-  if (x === undefined) {
+export function defined<T>(x: T | null | undefined): T {
+  if (x === undefined || x === null) {
     throw new Error("expected defined value");
   }
   return x;

@@ -1,5 +1,7 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { parseWorkTime, parseTimeRecord, nowAsDecimalHours, asDecimalHours } from "./TimeRecord";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("parseWorkTime", () => {
   test('"" → null', () => {

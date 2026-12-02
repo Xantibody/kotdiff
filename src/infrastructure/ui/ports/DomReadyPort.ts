@@ -1,16 +1,18 @@
 export interface WaitForElementOptions {
-  timeoutMs?: number;
-  onTimeout?: () => void;
+  readonly timeoutMs?: number;
+  readonly onTimeout?: () => void;
 }
 
 export interface DomReadyPort {
-  querySelector<T extends Element>(selector: string): T | null;
-  querySelectorAll<T extends Element>(selector: string): T[];
-  createElement<const K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K];
-  waitForElement(
+  readonly querySelector: (selector: string) => Element | null;
+  readonly querySelectorAll: (selector: string) => Element[];
+  readonly createElement: <const K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+  ) => HTMLElementTagNameMap[K];
+  readonly waitForElement: (
     selector: string,
     onFound: (el: Element) => void,
     options?: WaitForElementOptions,
-  ): void;
-  reload(): void;
+  ) => void;
+  readonly reload: () => void;
 }

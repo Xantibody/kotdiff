@@ -1,7 +1,10 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render } from "@testing-library/react";
 import { TimelineBar } from "./TimelineBar";
 import type { TimelineSegment } from "../lib/timeline";
+import { defined } from "../../test-utils";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("TimelineBar", () => {
   test("renders an empty div when segments is empty", () => {
@@ -10,7 +13,7 @@ describe("TimelineBar", () => {
     expect(div).toBeInTheDocument();
     expect(div?.classList.contains("h-5")).toBe(true);
     // No guide line divs rendered when no segments
-    expect(container.querySelectorAll(".bg-gray-300").length).toBe(0);
+    expect(container.querySelectorAll(".bg-gray-300")).toHaveLength(0);
   });
 
   test("startHour === endHour のセグメントは幅ゼロで描画される", () => {
@@ -25,7 +28,7 @@ describe("TimelineBar", () => {
       },
     ];
     const { container } = render(<TimelineBar segments={segments} />);
-    const workDiv = container.querySelector(".bg-blue-400") as HTMLElement;
+    const workDiv = defined(container.querySelector<HTMLElement>(".bg-blue-400"));
     expect(workDiv).toBeInTheDocument();
     expect(workDiv.style.width).toBe("0%");
   });
@@ -44,7 +47,7 @@ describe("TimelineBar", () => {
     ];
     const { container } = render(<TimelineBar segments={segments} />);
     const guideLines = container.querySelectorAll(".bg-gray-300");
-    expect(guideLines.length).toBe(4);
+    expect(guideLines).toHaveLength(4);
   });
 
   test("renders work segment with blue background", () => {
@@ -107,8 +110,8 @@ describe("TimelineBar", () => {
       },
     ];
     const { container } = render(<TimelineBar segments={segments} />);
-    expect(container.querySelectorAll(".bg-blue-400").length).toBe(2);
-    expect(container.querySelectorAll(".bg-amber-200").length).toBe(1);
+    expect(container.querySelectorAll(".bg-blue-400")).toHaveLength(2);
+    expect(container.querySelectorAll(".bg-amber-200")).toHaveLength(1);
   });
 
   test("segment has correct left and width styles", () => {
@@ -125,7 +128,7 @@ describe("TimelineBar", () => {
       },
     ];
     const { container } = render(<TimelineBar segments={segments} />);
-    const workDiv = container.querySelector(".bg-blue-400") as HTMLElement;
+    const workDiv = defined(container.querySelector<HTMLElement>(".bg-blue-400"));
     expect(workDiv.style.left).toBe("16.666666666666664%");
     expect(workDiv.style.width).toBe("37.5%");
   });
@@ -148,8 +151,8 @@ describe("TimelineBar clamping", () => {
     const seg = container.querySelector(".bg-blue-400");
     expect(seg).not.toBeNull();
     const { style } = seg as HTMLElement;
-    const left = Number.parseFloat(style.left);
-    const width = Number.parseFloat(style.width);
+    const left = Number(style.left.replace(/%$/u, ""));
+    const width = Number(style.width.replace(/%$/u, ""));
     expect(left).toBeGreaterThanOrEqual(0);
     expect(left + width).toBeLessThanOrEqual(100);
   });

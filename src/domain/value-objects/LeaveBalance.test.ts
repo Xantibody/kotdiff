@@ -1,5 +1,7 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { createLeaveBalance, parseLeaveBalanceText } from "./LeaveBalance";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("createLeaveBalance", () => {
   test("valid values return LeaveBalance", () => {
@@ -15,11 +17,11 @@ describe("createLeaveBalance", () => {
   });
 
   test("negative used throws", () => {
-    expect(() => createLeaveBalance("有休", -1, 5)).toThrow();
+    expect(() => createLeaveBalance("有休", -1, 5)).toThrow("used (-1) must be >= 0");
   });
 
   test("negative remaining throws", () => {
-    expect(() => createLeaveBalance("有休", 2, -1)).toThrow();
+    expect(() => createLeaveBalance("有休", 2, -1)).toThrow("remaining (-1) must be >= 0");
   });
 });
 

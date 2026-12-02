@@ -1,6 +1,8 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { calcNightWork } from "./NightWorkCalculator";
 import { asDecimalHours } from "../value-objects/TimeRecord";
+
+vi.setConfig({ testTimeout: 5000 });
 
 function dh(n: number) {
   return asDecimalHours(n);

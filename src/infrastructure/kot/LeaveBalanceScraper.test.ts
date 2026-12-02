@@ -1,12 +1,14 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { scrapeLeaveBalances } from "./LeaveBalanceScraper";
 
 import { defined } from "../../test-utils";
 
+vi.setConfig({ testTimeout: 5000 });
+
 describe("scrapeLeaveBalances", () => {
   test("returns empty array when no elements found", () => {
     const div = document.createElement("div");
-    expect(scrapeLeaveBalances(div)).toEqual([]);
+    expect(scrapeLeaveBalances(div)).toStrictEqual([]);
   });
 
   test("parses a leave balance entry", () => {
@@ -41,13 +43,10 @@ describe("scrapeLeaveBalances", () => {
       </ul>
     `;
     const result = scrapeLeaveBalances(div);
-    expect(result).toHaveLength(2);
-    expect(defined(result[0]).label).toBe("年次有給休暇");
-    expect(defined(result[0]).used).toBe(3);
-    expect(defined(result[0]).remaining).toBe(7);
-    expect(defined(result[1]).label).toBe("特別休暇");
-    expect(defined(result[1]).used).toBe(1);
-    expect(defined(result[1]).remaining).toBe(4);
+    expect(result).toStrictEqual([
+      { label: "年次有給休暇", used: 3, remaining: 7 },
+      { label: "特別休暇", used: 1, remaining: 4 },
+    ]);
   });
 
   test("skips entries without label or div", () => {
@@ -78,7 +77,7 @@ describe("scrapeLeaveBalances", () => {
         </li>
       </ul>
     `;
-    expect(scrapeLeaveBalances(div)).toEqual([]);
+    expect(scrapeLeaveBalances(div)).toStrictEqual([]);
   });
 
   test("skips non-leave summary columns like 平日/遅刻/早退", () => {
@@ -95,7 +94,7 @@ describe("scrapeLeaveBalances", () => {
       </ul>
     `;
     const result = scrapeLeaveBalances(div);
-    expect(result.map((b) => b.label)).toEqual(["公休", "振替休暇（フレックス用）"]);
+    expect(result.map((b) => b.label)).toStrictEqual(["公休", "振替休暇（フレックス用）"]);
     expect(defined(result[1]).used).toBe(4);
     expect(defined(result[1]).remaining).toBe(0);
   });

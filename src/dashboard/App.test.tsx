@@ -1,7 +1,15 @@
-import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render, screen, waitFor } from "@testing-library/react";
 import { App } from "./App";
 import type { DashboardData } from "../types";
+import { defined } from "../test-utils";
+
+vi.setConfig({ testTimeout: 5000 });
+
+type ChangeListener = (
+  changes: Readonly<Record<string, { readonly newValue?: unknown }>>,
+  areaName: string,
+) => void;
 
 const mockDashboardData: DashboardData = {
   generatedAt: "2026-03-18T09:00:00.000Z",
@@ -26,27 +34,28 @@ const mockDashboardData: DashboardData = {
   ],
 };
 
-const storageGet = vi.fn();
-const storageSet = vi.fn();
-const onChangedAddListener = vi.fn();
-const onChangedRemoveListener = vi.fn();
-
-beforeEach(() => {
-  storageGet.mockReset().mockResolvedValue({});
-  storageSet.mockReset().mockResolvedValue(undefined);
-  onChangedAddListener.mockReset();
-  onChangedRemoveListener.mockReset();
+function stubChrome(stored: Readonly<Record<string, unknown>>) {
+  const storageGet = vi
+    .fn<(key: string) => Promise<Record<string, unknown>>>()
+    .mockResolvedValue(stored);
+  const storageSet = vi
+    .fn<(items: Readonly<Record<string, unknown>>) => Promise<void>>()
+    .mockResolvedValue(undefined);
+  const onChangedAddListener = vi.fn<(listener: ChangeListener) => void>();
+  const onChangedRemoveListener = vi.fn<(listener: ChangeListener) => void>();
   vi.stubGlobal("chrome", {
     storage: {
       local: { get: storageGet, set: storageSet },
       onChanged: { addListener: onChangedAddListener, removeListener: onChangedRemoveListener },
     },
   });
-});
+  return { onChangedAddListener, onChangedRemoveListener };
+}
 
 describe("App", () => {
   test("renders loading/no-data state when chrome storage returns nothing", async () => {
-    storageGet.mockResolvedValue({});
+    expect.hasAssertions();
+    stubChrome({});
 
     render(<App />);
 
@@ -60,9 +69,8 @@ describe("App", () => {
   });
 
   test("renders dashboard heading when data is available", async () => {
-    storageGet.mockResolvedValue({
-      kotdiff_dashboard_data: mockDashboardData,
-    });
+    expect.hasAssertions();
+    stubChrome({ kotdiff_dashboard_data: mockDashboardData });
 
     render(<App />);
 
@@ -72,9 +80,8 @@ describe("App", () => {
   });
 
   test("renders generatedAt timestamp when data is available", async () => {
-    storageGet.mockResolvedValue({
-      kotdiff_dashboard_data: mockDashboardData,
-    });
+    expect.hasAssertions();
+    stubChrome({ kotdiff_dashboard_data: mockDashboardData });
 
     render(<App />);
 
@@ -86,9 +93,8 @@ describe("App", () => {
   });
 
   test("renders summary cards section when data is available", async () => {
-    storageGet.mockResolvedValue({
-      kotdiff_dashboard_data: mockDashboardData,
-    });
+    expect.hasAssertions();
+    stubChrome({ kotdiff_dashboard_data: mockDashboardData });
 
     render(<App />);
 
@@ -99,20 +105,15 @@ describe("App", () => {
   });
 
   test("storage の変更を購読してダッシュボードを最新化する (issue #29)", async () => {
-    storageGet.mockResolvedValue({
-      kotdiff_dashboard_data: mockDashboardData,
-    });
+    expect.hasAssertions();
+    const { onChangedAddListener } = stubChrome({ kotdiff_dashboard_data: mockDashboardData });
 
     render(<App />);
     await waitFor(() => {
       expect(screen.getByText("KotDiff Dashboard")).toBeInTheDocument();
     });
 
-    const listener = onChangedAddListener.mock.calls[0]?.[0] as (
-      changes: Record<string, { newValue?: unknown }>,
-      areaName: string,
-    ) => void;
-    expect(listener).toBeDefined();
+    const listener = defined(onChangedAddListener.mock.calls[0]?.[0]);
 
     const updated = { ...mockDashboardData, generatedAt: "2026-03-19T10:00:00.000Z" };
     listener({ kotdiff_dashboard_data: { newValue: updated } }, "local");
@@ -124,7 +125,8 @@ describe("App", () => {
   });
 
   test("アンマウント時に storage リスナーを解除する", async () => {
-    storageGet.mockResolvedValue({
+    expect.hasAssertions();
+    const { onChangedAddListener, onChangedRemoveListener } = stubChrome({
       kotdiff_dashboard_data: mockDashboardData,
     });
 
@@ -133,7 +135,7 @@ describe("App", () => {
       expect(onChangedAddListener).toHaveBeenCalledTimes(1);
     });
 
-    const registered = onChangedAddListener.mock.calls[0]?.[0] as unknown;
+    const registered = defined(onChangedAddListener.mock.calls[0]?.[0]);
     unmount();
     expect(onChangedRemoveListener).toHaveBeenCalledWith(registered);
   });

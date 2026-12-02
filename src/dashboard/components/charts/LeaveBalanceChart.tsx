@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import type { LeaveBalance } from "../../../types";
 
 interface LeaveBalanceChartProps {
-  leaveBalances: readonly LeaveBalance[];
+  readonly leaveBalances: readonly LeaveBalance[];
 }
 
 const W = 700;

@@ -1,18 +1,18 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import { DailyTable } from "./DailyTable";
 import { makeWorkedRow, makeUnworkedRow, makeRow } from "../test-helpers";
 
+vi.setConfig({ testTimeout: 5000 });
+
 describe("DailyTable", () => {
-  test("renders table header columns", () => {
-    render(<DailyTable rows={[]} />);
-    expect(screen.getByText("日付")).toBeInTheDocument();
-    expect(screen.getByText("実績")).toBeInTheDocument();
-    expect(screen.getByText("差分")).toBeInTheDocument();
-    expect(screen.getByText("累積差分")).toBeInTheDocument();
-    expect(screen.getByText("休憩")).toBeInTheDocument();
-    expect(screen.getByText("一日の流れ")).toBeInTheDocument();
-  });
+  test.each(["日付", "実績", "差分", "累積差分", "休憩", "一日の流れ"])(
+    "renders the %s header column",
+    (label) => {
+      render(<DailyTable rows={[]} />);
+      expect(screen.getByText(label)).toBeInTheDocument();
+    },
+  );
 
   test("renders the section heading", () => {
     render(<DailyTable rows={[]} />);
@@ -85,7 +85,7 @@ describe("DailyTable", () => {
 
   test("omits expected break on unworked rows", () => {
     render(<DailyTable rows={[makeUnworkedRow({ expected: 8 })]} />);
-    expect(screen.queryByText(/想定/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/想定/u)).not.toBeInTheDocument();
   });
 
   test("displays schedule badge when schedule is set", () => {
@@ -148,7 +148,7 @@ describe("DailyTable", () => {
     // Row is rendered without crashing
     expect(screen.getByText("03/01（月）")).toBeInTheDocument();
     // Attendance time range is not shown when both times are null
-    expect(screen.queryByText(/~/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/~/u)).not.toBeInTheDocument();
     // actual hours are still shown
     expect(screen.getByText("8:00")).toBeInTheDocument();
     // Timeline bar cell is present but empty (no segments)

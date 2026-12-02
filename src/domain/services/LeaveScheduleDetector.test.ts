@@ -1,5 +1,7 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { isLeaveSchedule } from "./LeaveScheduleDetector";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("isLeaveSchedule", () => {
   test("有休 annotation is a leave", () => {

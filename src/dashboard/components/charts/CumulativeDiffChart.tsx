@@ -4,17 +4,23 @@ import { formatDiff } from "../../../domain/value-objects/WorkDuration";
 import { generateTicks, linearScale } from "../../lib/svg";
 
 interface CumulativeDiffChartProps {
-  rows: readonly DailyRowSummary[];
+  readonly rows: readonly DailyRowSummary[];
 }
 
 const W = 700;
 const H = 300;
 const PAD = { top: 20, right: 30, bottom: 40, left: 60 };
 
+interface Point {
+  readonly index: number;
+  readonly value: number;
+  readonly date: string;
+}
+
 export function CumulativeDiffChart({ rows }: CumulativeDiffChartProps): ReactElement {
   const points = rows
     .filter((r): r is WorkedDailyRow => r.type === "worked")
-    .map((r, i) => ({ index: i, value: r.cumulativeDiff, date: r.date }));
+    .map((r, i): Point => ({ index: i, value: r.cumulativeDiff, date: r.date }));
 
   if (points.length === 0) {
     return <p className="text-center text-gray-400 py-8">データがありません</p>;

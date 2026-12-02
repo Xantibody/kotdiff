@@ -2,11 +2,11 @@ import { parseTimeRecord, asDecimalHours } from "../value-objects/TimeRecord";
 import type { DecimalHours } from "../value-objects/TimeRecord";
 
 export function extractTimeStrings(text: string): string[] {
-  return text.match(/\d+:\d{2}/g) ?? [];
+  return text.match(/\d+:\d{2}/gu) ?? [];
 }
 
 export function parseAllTimeRecords(text: string): DecimalHours[] {
-  const matches = text.match(/\d+:\d{2}/g);
+  const matches = text.match(/\d+:\d{2}/gu);
   if (!matches) {
     return [];
   }

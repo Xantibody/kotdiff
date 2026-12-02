@@ -1,7 +1,9 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 
 import { defined } from "../../test-utils";
 import { generateTicks, linearScale, niceRange } from "./svg";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("linearScale", () => {
   test("maps domain to range linearly", () => {
@@ -64,12 +66,12 @@ describe("generateTicks", () => {
   });
 
   test("ticks are evenly spaced", () => {
+    expect.hasAssertions();
     const ticks = generateTicks(0, 10, 5);
-    if (ticks.length >= 3) {
-      const step = defined(ticks[1]) - defined(ticks[0]);
-      for (let i = 2; i < ticks.length; i++) {
-        expect(defined(ticks[i]) - defined(ticks[i - 1])).toBeCloseTo(step);
-      }
+    expect(ticks.length).toBeGreaterThanOrEqual(3);
+    const step = defined(ticks[1]) - defined(ticks[0]);
+    for (let i = 2; i < ticks.length; i++) {
+      expect(defined(ticks[i]) - defined(ticks[i - 1])).toBeCloseTo(step);
     }
   });
 

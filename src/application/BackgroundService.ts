@@ -12,8 +12,8 @@ import { KOT_URL, KOT_URL_PATTERN } from "../infrastructure/chrome/constants";
 const OPEN_KOT_MENU_ID = "open-kot";
 
 export interface BackgroundServiceInstance {
-  init(): void;
-  onInstalled(): void;
+  init: () => void;
+  onInstalled: () => void;
 }
 
 export function createBackgroundService(
@@ -23,22 +23,16 @@ export function createBackgroundService(
   messaging: MessagingPort,
   contextMenus: ContextMenusPort,
 ): BackgroundServiceInstance {
-  async function openDashboardTab(): Promise<void> {
-    const data = await storage.getDashboardData();
-    if (data === null) {
-      await openKotTab();
-    } else {
-      await tabs.openTab(messaging.getExtensionUrl("dashboard.html"));
-    }
+  async function openKotTab(): Promise<void> {
+    const [tabId] = await tabs.queryByUrl(KOT_URL_PATTERN);
+    await (tabId === undefined ? tabs.openTab(KOT_URL) : tabs.activateTab(tabId));
   }
 
-  async function openKotTab(): Promise<void> {
-    const tabIds = await tabs.queryByUrl(KOT_URL_PATTERN);
-    if (tabIds.length > 0 && tabIds[0] !== undefined) {
-      await tabs.activateTab(tabIds[0]);
-    } else {
-      await tabs.openTab(KOT_URL);
-    }
+  async function openDashboardTab(): Promise<void> {
+    const data = await storage.getDashboardData();
+    await (data === null
+      ? openKotTab()
+      : tabs.openTab(messaging.getExtensionUrl("dashboard.html")));
   }
 
   async function handleContextMenuClick(info: ContextMenuInfo): Promise<void> {

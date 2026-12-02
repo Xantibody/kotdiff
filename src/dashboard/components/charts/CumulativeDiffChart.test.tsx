@@ -1,7 +1,9 @@
-import { describe, test, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { render, screen } from "@testing-library/react";
 import { CumulativeDiffChart } from "./CumulativeDiffChart";
 import { makeUnworkedRow, makeRow } from "../../test-helpers";
+
+vi.setConfig({ testTimeout: 5000 });
 
 describe("CumulativeDiffChart", () => {
   test("shows no-data message when all rows have null cumulativeDiff", () => {
@@ -61,6 +63,6 @@ describe("CumulativeDiffChart", () => {
     ];
     const { container } = render(<CumulativeDiffChart rows={rows} />);
     const circles = container.querySelectorAll("circle");
-    expect(circles.length).toBe(3);
+    expect(circles).toHaveLength(3);
   });
 });

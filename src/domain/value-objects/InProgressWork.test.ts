@@ -1,7 +1,9 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { calcEstimatedWorkTime, calcClockOutTarget } from "./InProgressWork";
 import type { InProgressRowData } from "./InProgressWork";
 import { asDecimalHours } from "./TimeRecord";
+
+vi.setConfig({ testTimeout: 5000 });
 
 function dh(n: number) {
   return asDecimalHours(n);

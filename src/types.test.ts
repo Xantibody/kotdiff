@@ -1,20 +1,22 @@
-import { describe, it, expect } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 import { isDashboardData, isKotDayType, isNonWorkingDayType } from "./types";
 
+vi.setConfig({ testTimeout: 5000 });
+
 describe("isKotDayType", () => {
-  it("accepts 法定外休日 (rendered by KOT on swapped-leave days)", () => {
+  test("accepts 法定外休日 (rendered by KOT on swapped-leave days)", () => {
     expect(isKotDayType("法定外休日")).toBe(true);
   });
 });
 
 describe("isNonWorkingDayType", () => {
-  it("returns true for KOT holiday day types", () => {
+  test("returns true for KOT holiday day types", () => {
     expect(isNonWorkingDayType("法定休日")).toBe(true);
     expect(isNonWorkingDayType("法定外休日")).toBe(true);
     expect(isNonWorkingDayType("所定休日")).toBe(true);
   });
 
-  it("returns false for 平日 and empty text", () => {
+  test("returns false for 平日 and empty text", () => {
     expect(isNonWorkingDayType("平日")).toBe(false);
     expect(isNonWorkingDayType("")).toBe(false);
   });
@@ -25,26 +27,32 @@ function dataWithRow(row: unknown): unknown {
 }
 
 describe("isDashboardData", () => {
-  it("returns false for null", () => {
+  test("returns false for null", () => {
     expect(isDashboardData(null)).toBe(false);
   });
-  it("returns false for non-object", () => {
+
+  test("returns false for non-object", () => {
     expect(isDashboardData(42)).toBe(false);
     expect(isDashboardData("string")).toBe(false);
   });
-  it("returns false for empty object", () => {
+
+  test("returns false for empty object", () => {
     expect(isDashboardData({})).toBe(false);
   });
-  it("returns false when rows is not an array", () => {
+
+  test("returns false when rows is not an array", () => {
     expect(isDashboardData({ rows: "not-array", leaveBalances: [], generatedAt: "" })).toBe(false);
   });
-  it("returns false when leaveBalances is missing", () => {
+
+  test("returns false when leaveBalances is missing", () => {
     expect(isDashboardData({ rows: [], generatedAt: "" })).toBe(false);
   });
-  it("returns false when generatedAt is missing", () => {
+
+  test("returns false when generatedAt is missing", () => {
     expect(isDashboardData({ rows: [], leaveBalances: [] })).toBe(false);
   });
-  it("returns true for valid DashboardData shape", () => {
+
+  test("returns true for valid DashboardData shape", () => {
     expect(isDashboardData({ rows: [], leaveBalances: [], generatedAt: "2024-01" })).toBe(true);
   });
 
@@ -68,36 +76,36 @@ describe("isDashboardData", () => {
       nightOvertime: null,
     };
 
-    it("accepts a fully valid row", () => {
+    test("accepts a fully valid row", () => {
       expect(isDashboardData(dataWithRow(validRow))).toBe(true);
     });
 
-    it("rejects a row missing breakStarts/breakEnds (旧形式データ)", () => {
+    test("rejects a row missing breakStarts/breakEnds (旧形式データ)", () => {
       const { breakStarts, breakEnds, ...legacy } = validRow;
       void breakStarts;
       void breakEnds;
       expect(isDashboardData(dataWithRow(legacy))).toBe(false);
     });
 
-    it("rejects a row whose breakStarts contains non-strings", () => {
+    test("rejects a row whose breakStarts contains non-strings", () => {
       expect(isDashboardData(dataWithRow({ ...validRow, breakStarts: [12] }))).toBe(false);
     });
 
-    it("rejects a row whose actual is a string", () => {
+    test("rejects a row whose actual is a string", () => {
       expect(isDashboardData(dataWithRow({ ...validRow, actual: "8.00" }))).toBe(false);
     });
 
-    it("rejects a row missing working (旧形式データ)", () => {
+    test("rejects a row missing working (旧形式データ)", () => {
       const { working, ...legacy } = validRow;
       void working;
       expect(isDashboardData(dataWithRow(legacy))).toBe(false);
     });
 
-    it("rejects a row whose schedule is a number", () => {
+    test("rejects a row whose schedule is a number", () => {
       expect(isDashboardData(dataWithRow({ ...validRow, schedule: 0 }))).toBe(false);
     });
 
-    it("accepts null in nullable numeric fields", () => {
+    test("accepts null in nullable numeric fields", () => {
       expect(
         isDashboardData(
           dataWithRow({
@@ -116,7 +124,7 @@ describe("isDashboardData", () => {
   });
 
   describe("leaveBalances validation", () => {
-    it("rejects a leave balance missing remaining (旧形式データ)", () => {
+    test("rejects a leave balance missing remaining (旧形式データ)", () => {
       expect(
         isDashboardData({
           rows: [],
@@ -126,7 +134,7 @@ describe("isDashboardData", () => {
       ).toBe(false);
     });
 
-    it("accepts remaining null", () => {
+    test("accepts remaining null", () => {
       expect(
         isDashboardData({
           rows: [],

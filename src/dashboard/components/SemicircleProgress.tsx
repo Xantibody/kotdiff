@@ -1,8 +1,8 @@
 import type { ReactElement } from "react";
 
 interface SemicircleProgressProps {
-  percent: number;
-  size?: number;
+  readonly percent: number;
+  readonly size?: number;
 }
 
 export function SemicircleProgress({ percent, size = 80 }: SemicircleProgressProps): ReactElement {

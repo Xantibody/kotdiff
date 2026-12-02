@@ -103,51 +103,28 @@ export function findLastClockInRow(rows: Iterable<Element>): Element | null {
   return last;
 }
 
-// 日跨ぎ勤務中の行を検出する。退勤前に日付が変わると KOT は前日行を
-// エラー勤務（specific-uncomplete）にするため isWorkingDay では拾えない。
-// 「昨日の日付 + エラー勤務 + 出勤打刻あり退勤打刻なし」を勤務継続中とみなす。
-export function detectCrossMidnightInProgressRow(
-  row: Element,
-  now: Date,
-): InProgressRowData | null {
-  if (!isErrorWorkRow(row)) {
-    return null;
-  }
-  if (!isDatedYesterday(row, now)) {
-    return null;
-  }
-  return detectInProgressRow(row);
-}
-
-function isDatedYesterday(row: Element, now: Date): boolean {
-  return isDatedOnJstDay(row, now, -1);
-}
-
-function isDatedOnJstDay(row: Element, now: Date, dayOffset: number): boolean {
-  return isDateTextOnJstDay(getCellText(row, "WORK_DAY"), now, dayOffset);
-}
-
 // 日付テキスト (例 "07/02（木）") が JST の now + dayOffset 日と一致するか。
 // DOM を持たない保存経路 (WorkDayMapper) からも使うため純関数として公開する
 export function isDateTextOnJstDay(dateText: string, now: Date, dayOffset: number): boolean {
-  const match = dateText.match(/(\d{1,2})\/(\d{1,2})/);
-  if (!match) {
+  const groups = /(?<month>\d{1,2})\/(?<day>\d{1,2})/u.exec(dateText)?.groups;
+  if (!groups) {
     return false;
   }
   // KOT の表示日付は JST 基準のため、実行環境のタイムゾーンによらず JST で求める
   // （nowAsDecimalHours と同じ +9h 手法）
   const jstDay = new Date(now.getTime() + 9 * 60 * 60 * 1000);
   jstDay.setUTCDate(jstDay.getUTCDate() + dayOffset);
-  return Number(match[1]) === jstDay.getUTCMonth() + 1 && Number(match[2]) === jstDay.getUTCDate();
+  return (
+    Number(groups.month) === jstDay.getUTCMonth() + 1 && Number(groups.day) === jstDay.getUTCDate()
+  );
 }
 
-// 勤務中とみなすのは当日の行のみ。KOT は日付が変わるまで打刻忘れ行をエラー勤務に
-// しないため、日付を見ずに判定すると過去日の打刻忘れ行を勤務中扱いしてしまう (issue #46)
-export function detectSameDayInProgressRow(row: Element, now: Date): InProgressRowData | null {
-  if (!isDatedOnJstDay(row, now, 0)) {
-    return null;
-  }
-  return detectInProgressRow(row);
+function isDatedOnJstDay(row: Element, now: Date, dayOffset: number): boolean {
+  return isDateTextOnJstDay(getCellText(row, "WORK_DAY"), now, dayOffset);
+}
+
+function isDatedYesterday(row: Element, now: Date): boolean {
+  return isDatedOnJstDay(row, now, -1);
 }
 
 export function detectInProgressRow(row: Element): InProgressRowData | null {
@@ -176,4 +153,29 @@ export function detectInProgressRow(row: Element): InProgressRowData | null {
   const isOnBreak = restStarts.length > restEnds.length;
 
   return { startTime, restStarts, restEnds, isOnBreak };
+}
+
+// 日跨ぎ勤務中の行を検出する。退勤前に日付が変わると KOT は前日行を
+// エラー勤務（specific-uncomplete）にするため isWorkingDay では拾えない。
+// 「昨日の日付 + エラー勤務 + 出勤打刻あり退勤打刻なし」を勤務継続中とみなす。
+export function detectCrossMidnightInProgressRow(
+  row: Element,
+  now: Date,
+): InProgressRowData | null {
+  if (!isErrorWorkRow(row)) {
+    return null;
+  }
+  if (!isDatedYesterday(row, now)) {
+    return null;
+  }
+  return detectInProgressRow(row);
+}
+
+// 勤務中とみなすのは当日の行のみ。KOT は日付が変わるまで打刻忘れ行をエラー勤務に
+// しないため、日付を見ずに判定すると過去日の打刻忘れ行を勤務中扱いしてしまう (issue #46)
+export function detectSameDayInProgressRow(row: Element, now: Date): InProgressRowData | null {
+  if (!isDatedOnJstDay(row, now, 0)) {
+    return null;
+  }
+  return detectInProgressRow(row);
 }

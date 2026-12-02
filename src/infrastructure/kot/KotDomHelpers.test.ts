@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 
 import { defined } from "../../test-utils";
 import {
@@ -11,6 +11,8 @@ import {
   findLastClockInRow,
   addColumnTooltips,
 } from "./KotDomHelpers";
+
+vi.setConfig({ testTimeout: 5000 });
 
 // detect 系関数は null を返すため、undefined 用の defined と同じ要領で null を除外する
 function nonNull<T>(x: T | null): T {
@@ -62,11 +64,11 @@ function appendCell(row: Element, sortIndex: string, text: string): void {
 }
 
 function makeInProgressRow(opts: {
-  start?: string;
-  end?: string;
-  allWork?: string;
-  restStarts?: string;
-  restEnds?: string;
+  readonly start?: string;
+  readonly end?: string;
+  readonly allWork?: string;
+  readonly restStarts?: string;
+  readonly restEnds?: string;
 }): Element {
   const row = document.createElement("tr");
   if (opts.start !== undefined) {
@@ -182,7 +184,10 @@ describe("isWorkingDay", () => {
   });
 });
 
-function makeTable(headers: string[], rows: string[][]): HTMLTableElement {
+function makeTable(
+  headers: readonly string[],
+  rows: readonly (readonly string[])[],
+): HTMLTableElement {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const headerRow = document.createElement("tr");
@@ -231,23 +236,23 @@ describe("addColumnTooltips", () => {
   });
 });
 
-describe("detectCrossMidnightInProgressRow", () => {
-  function makeUncompleteRow(dateText: string): Element {
-    const row = makeInProgressRow({
-      start: "A\n10:13\n",
-      end: "",
-      allWork: "",
-      restStarts: "A\n11:48\nA\n20:13\n",
-      restEnds: "A\n12:41\nA\n23:24\n",
-    });
-    const dateTd = document.createElement("td");
-    dateTd.dataset.htSortIndex = "WORK_DAY";
-    dateTd.classList.add("specific-uncomplete");
-    dateTd.textContent = dateText;
-    row.append(dateTd);
-    return row;
-  }
+function makeUncompleteRow(dateText: string): Element {
+  const row = makeInProgressRow({
+    start: "A\n10:13\n",
+    end: "",
+    allWork: "",
+    restStarts: "A\n11:48\nA\n20:13\n",
+    restEnds: "A\n12:41\nA\n23:24\n",
+  });
+  const dateTd = document.createElement("td");
+  dateTd.dataset.htSortIndex = "WORK_DAY";
+  dateTd.classList.add("specific-uncomplete");
+  dateTd.textContent = dateText;
+  row.append(dateTd);
+  return row;
+}
 
+describe("detectCrossMidnightInProgressRow", () => {
   // KOT の日付は JST 基準のため、テストは JST の瞬間を UTC 文字列で表しタイムゾーン非依存にする
   const jst0703_0008 = new Date("2026-07-02T15:08:00Z"); // JST 2026-07-03 00:08
 
@@ -272,10 +277,8 @@ describe("detectCrossMidnightInProgressRow", () => {
 
   test("returns null when row has end punch (completed but errored)", () => {
     const row = makeUncompleteRow("07/02（木）");
-    const endCell = row.querySelector('td[data-ht-sort-index="END_TIMERECORD"]');
-    if (endCell) {
-      endCell.textContent = "A\n23:50\n";
-    }
+    const endCell = defined(row.querySelector('td[data-ht-sort-index="END_TIMERECORD"]'));
+    endCell.textContent = "A\n23:50\n";
     expect(detectCrossMidnightInProgressRow(row, jst0703_0008)).toBeNull();
   });
 
@@ -286,22 +289,22 @@ describe("detectCrossMidnightInProgressRow", () => {
   });
 });
 
-describe("detectSameDayInProgressRow", () => {
-  function makeDatedInProgressRow(dateText: string): Element {
-    const row = makeInProgressRow({
-      start: "A\n09:00\n",
-      end: "",
-      allWork: "",
-      restStarts: "",
-      restEnds: "",
-    });
-    const dateTd = document.createElement("td");
-    dateTd.dataset.htSortIndex = "WORK_DAY";
-    dateTd.textContent = dateText;
-    row.append(dateTd);
-    return row;
-  }
+function makeDatedInProgressRow(dateText: string): Element {
+  const row = makeInProgressRow({
+    start: "A\n09:00\n",
+    end: "",
+    allWork: "",
+    restStarts: "",
+    restEnds: "",
+  });
+  const dateTd = document.createElement("td");
+  dateTd.dataset.htSortIndex = "WORK_DAY";
+  dateTd.textContent = dateText;
+  row.append(dateTd);
+  return row;
+}
 
+describe("detectSameDayInProgressRow", () => {
   // KOT の日付は JST 基準のため、テストは JST の瞬間を UTC 文字列で表しタイムゾーン非依存にする
   const jst0707_1400 = new Date("2026-07-07T05:00:00Z"); // JST 2026-07-07 14:00
 
@@ -324,10 +327,8 @@ describe("detectSameDayInProgressRow", () => {
 
   test("returns null for completed row dated today", () => {
     const row = makeDatedInProgressRow("07/07（火）");
-    const endCell = row.querySelector('td[data-ht-sort-index="END_TIMERECORD"]');
-    if (endCell) {
-      endCell.textContent = "A\n18:00\n";
-    }
+    const endCell = defined(row.querySelector('td[data-ht-sort-index="END_TIMERECORD"]'));
+    endCell.textContent = "A\n18:00\n";
     expect(detectSameDayInProgressRow(row, jst0707_1400)).toBeNull();
   });
 });
@@ -376,8 +377,8 @@ describe("detectInProgressRow", () => {
     const result = detectInProgressRow(row);
     expect(result).not.toBeNull();
     expect(nonNull(result).startTime).toBe(9);
-    expect(nonNull(result).restStarts).toEqual([]);
-    expect(nonNull(result).restEnds).toEqual([]);
+    expect(nonNull(result).restStarts).toStrictEqual([]);
+    expect(nonNull(result).restEnds).toStrictEqual([]);
     expect(nonNull(result).isOnBreak).toBe(false);
   });
 

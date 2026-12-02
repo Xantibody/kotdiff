@@ -1,10 +1,20 @@
-import { describe, test, expect, vi, beforeEach } from "vite-plus/test";
+import { describe, test, expect, vi } from "vite-plus/test";
 
 import { defined } from "../../../test-utils";
 import { chromeContextMenusAdapter } from "./ChromeContextMenusAdapter";
 
-const mockCreate = vi.fn();
-const mockAddListener = vi.fn();
+vi.setConfig({ testTimeout: 5000 });
+
+const mockCreate = vi.fn<typeof chrome.contextMenus.create>();
+const mockAddListener =
+  vi.fn<
+    (
+      listener: (
+        info: Pick<chrome.contextMenus.OnClickData, "menuItemId" | "checked">,
+        tab?: Pick<chrome.tabs.Tab, "id">,
+      ) => void,
+    ) => void
+  >();
 const mockChrome = {
   contextMenus: {
     create: mockCreate,
@@ -17,10 +27,6 @@ const mockChrome = {
 vi.stubGlobal("chrome", mockChrome);
 
 describe("ChromeContextMenusAdapter", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   test("create delegates to chrome.contextMenus.create with full props", () => {
     chromeContextMenusAdapter.create({
       id: "kotdiff-dashboard",
@@ -47,7 +53,7 @@ describe("ChromeContextMenusAdapter", () => {
   });
 
   test("onClicked registers listener and calls handler with menuItemId and tabId", () => {
-    const handler = vi.fn();
+    const handler = vi.fn<Parameters<typeof chromeContextMenusAdapter.onClicked>[0]>();
     chromeContextMenusAdapter.onClicked(handler);
     expect(mockAddListener).toHaveBeenCalledTimes(1);
 
@@ -57,7 +63,7 @@ describe("ChromeContextMenusAdapter", () => {
   });
 
   test("onClicked passes undefined tabId when tab is undefined", () => {
-    const handler = vi.fn();
+    const handler = vi.fn<Parameters<typeof chromeContextMenusAdapter.onClicked>[0]>();
     chromeContextMenusAdapter.onClicked(handler);
 
     const registeredListener = defined(mockAddListener.mock.calls[0]?.[0]);

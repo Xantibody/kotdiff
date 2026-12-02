@@ -1,5 +1,5 @@
 export interface MessagingPort {
-  onMessage(handler: (msg: unknown) => void): void;
-  sendMessage(msg: unknown): Promise<void>;
-  getExtensionUrl(path: string): string;
+  readonly onMessage: (handler: (msg: unknown) => void) => void;
+  readonly sendMessage: (msg: unknown) => Promise<void>;
+  readonly getExtensionUrl: (path: string) => string;
 }

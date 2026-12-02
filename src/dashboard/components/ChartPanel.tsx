@@ -17,7 +17,7 @@ type ChartType =
   | "overtime-gauge"
   | "leave-balance";
 
-const CHARTS: { type: ChartType; label: string }[] = [
+const CHARTS: readonly { readonly type: ChartType; readonly label: string }[] = [
   { type: "cumulative-diff", label: "累積差分" },
   { type: "daily-hours", label: "日別労働時間" },
   { type: "weekday-avg", label: "曜日別平均" },
@@ -27,7 +27,7 @@ const CHARTS: { type: ChartType; label: string }[] = [
 ];
 
 interface ChartPanelProps {
-  summary: DashboardSummary;
+  readonly summary: DashboardSummary;
 }
 
 export function ChartPanel({ summary }: ChartPanelProps): ReactElement {
