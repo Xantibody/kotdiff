@@ -5,7 +5,7 @@ import {
 } from "../../domain/value-objects/TimeRecord";
 import { parseAllTimeRecords } from "../../domain/services/WorkTimeParser";
 import { isOvernightShiftOngoing } from "../../domain/value-objects/InProgressWork";
-import { isDateTextOnJstDay } from "./KotDomHelpers";
+import { isDateTextOnJstDay } from "../../domain/value-objects/WorkDayDate";
 import { calcNightWork } from "../../domain/services/NightWorkCalculator";
 import { isLeaveSchedule } from "../../domain/services/LeaveScheduleDetector";
 import type { WorkDay } from "../../domain/entities/WorkDay";
