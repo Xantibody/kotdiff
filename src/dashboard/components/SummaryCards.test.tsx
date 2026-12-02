@@ -10,6 +10,7 @@ function makeSummary(overrides: Partial<DashboardSummary> = {}): DashboardSummar
     totalWorkDays: 20,
     workedDays: 10,
     remainingDays: 10,
+    remainingRequired: 80,
     totalActual: 80,
     totalExpected: 80,
     cumulativeDiff: 0,
@@ -89,8 +90,7 @@ describe("SummaryCards", () => {
   });
 
   test("shows 目標クリア済み when remaining required hours <= 0", () => {
-    // remainingDays=10, cumulativeDiff=100 (way over) => remainingRequired = 10*8 - 100 = -20 <= 0
-    render(<SummaryCards summary={makeSummary({ remainingDays: 10, cumulativeDiff: 100 })} />);
+    render(<SummaryCards summary={makeSummary({ remainingRequired: -20, cumulativeDiff: 100 })} />);
     expect(screen.getByText("目標クリア済み")).toBeInstanceOf(Element);
   });
 });

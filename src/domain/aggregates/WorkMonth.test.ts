@@ -40,11 +40,18 @@ function makeData(
   return { rows, leaveBalances, generatedAt: "2026-03-16T00:00:00Z" };
 }
 
+// JST 2026-03-01 09:00: every March row below is today or later unless a test says otherwise
+const MARCH_FIRST = new Date("2026-03-01T00:00:00Z");
+
+function summarize(data: DashboardData): ReturnType<typeof buildDashboardSummary> {
+  return buildDashboardSummary(data, MARCH_FIRST);
+}
+
 describe("accumulateRows", () => {
   test("all-rest days (working: false) are not counted", () => {
     const rows: RowInput[] = [
-      { actual: null, fixedWork: null, working: false, inProgress: null },
-      { actual: null, fixedWork: null, working: false, inProgress: null },
+      { actual: null, fixedWork: null, working: false, inProgress: null, past: false },
+      { actual: null, fixedWork: null, working: false, inProgress: null, past: false },
     ];
     const result = accumulateRows(rows);
     expect(result).toMatchObject({
@@ -59,9 +66,9 @@ describe("accumulateRows", () => {
 
   test("mix of worked and unworked days", () => {
     const rows: RowInput[] = [
-      { actual: 9, fixedWork: 8, working: true, inProgress: null },
-      { actual: 7.5, fixedWork: 8, working: true, inProgress: null },
-      { actual: null, fixedWork: null, working: false, inProgress: null },
+      { actual: 9, fixedWork: 8, working: true, inProgress: null, past: false },
+      { actual: 7.5, fixedWork: 8, working: true, inProgress: null, past: false },
+      { actual: null, fixedWork: null, working: false, inProgress: null, past: false },
     ];
     const result = accumulateRows(rows);
     expect(result).toMatchObject({
@@ -77,7 +84,9 @@ describe("accumulateRows", () => {
   });
 
   test("flex-time: fixedWork = actual = 9h yields overtimeDiff of 0 (no overtime beyond scheduled)", () => {
-    const rows: RowInput[] = [{ actual: 9, fixedWork: 9, working: true, inProgress: null }];
+    const rows: RowInput[] = [
+      { actual: 9, fixedWork: 9, working: true, inProgress: null, past: false },
+    ];
     const result = accumulateRows(rows);
     // actual == fixedWork → no overtime above scheduled hours
     expect(result.overtimeDiff).toBeCloseTo(0);
@@ -85,15 +94,17 @@ describe("accumulateRows", () => {
 
   test("overtimeDiff uses fixedWork threshold when provided", () => {
     const rows: RowInput[] = [
-      { actual: 15, fixedWork: 12, working: true, inProgress: null }, // 3h overtime
-      { actual: 11, fixedWork: 11, working: true, inProgress: null }, // 0h overtime
+      { actual: 15, fixedWork: 12, working: true, inProgress: null, past: false }, // 3h overtime
+      { actual: 11, fixedWork: 11, working: true, inProgress: null, past: false }, // 0h overtime
     ];
     const result = accumulateRows(rows);
     expect(result.overtimeDiff).toBeCloseTo(3);
   });
 
   test("overtimeDiff falls back to DEFAULT_EXPECTED_HOURS when fixedWork is null", () => {
-    const rows: RowInput[] = [{ actual: 9, fixedWork: null, working: true, inProgress: null }];
+    const rows: RowInput[] = [
+      { actual: 9, fixedWork: null, working: true, inProgress: null, past: false },
+    ];
     const result = accumulateRows(rows);
     // fallback: max(0, 9 - 8) = 1
     expect(result.overtimeDiff).toBeCloseTo(1);
@@ -101,12 +112,13 @@ describe("accumulateRows", () => {
 
   test("in-progress day: estimated diff is returned separately, not in cumulativeDiff", () => {
     const rows: RowInput[] = [
-      { actual: 9, fixedWork: 8, working: true, inProgress: null },
+      { actual: 9, fixedWork: 8, working: true, inProgress: null, past: false },
       {
         actual: null,
         fixedWork: 8,
         working: true,
         inProgress: { estimatedWorkTime: dh(3), status: "working" },
+        past: false,
       },
     ];
     const result = accumulateRows(rows);
@@ -122,8 +134,8 @@ describe("accumulateRows", () => {
 
   test("future working days count as remainingDays", () => {
     const rows: RowInput[] = [
-      { actual: null, fixedWork: null, working: true, inProgress: null },
-      { actual: null, fixedWork: null, working: true, inProgress: null },
+      { actual: null, fixedWork: null, working: true, inProgress: null, past: false },
+      { actual: null, fixedWork: null, working: true, inProgress: null, past: false },
     ];
     const result = accumulateRows(rows);
     expect(result.remainingDays).toBe(2);
@@ -131,8 +143,33 @@ describe("accumulateRows", () => {
     expect(result.workedDays).toBe(0);
   });
 
+  // A past working day left blank can no longer be worked, but the month still requires its hours
+  test("a past blank working day is not a remaining day but stays in the required hours", () => {
+    const rows: RowInput[] = [
+      { actual: 9, fixedWork: 8, working: true, inProgress: null, past: true },
+      { actual: null, fixedWork: null, working: true, inProgress: null, past: true },
+      { actual: null, fixedWork: null, working: true, inProgress: null, past: false },
+    ];
+    const result = accumulateRows(rows);
+    expect(result).toMatchObject({
+      totalWorkDays: 3,
+      remainingDays: 1,
+      remainingRequired: expect.closeTo(2 * DEFAULT_EXPECTED_HOURS - 1),
+    });
+  });
+
+  test("remainingRequired is the remaining days' hours minus the savings", () => {
+    const rows: RowInput[] = [
+      { actual: 9, fixedWork: 8, working: true, inProgress: null, past: true },
+      { actual: null, fixedWork: null, working: true, inProgress: null, past: false },
+    ];
+    expect(accumulateRows(rows).remainingRequired).toBeCloseTo(DEFAULT_EXPECTED_HOURS - 1);
+  });
+
   test("inProgressEstimatedDiff is null when no in-progress row", () => {
-    const rows: RowInput[] = [{ actual: 8, fixedWork: 8, working: true, inProgress: null }];
+    const rows: RowInput[] = [
+      { actual: 8, fixedWork: 8, working: true, inProgress: null, past: false },
+    ];
     const result = accumulateRows(rows);
     expect(result.inProgressEstimatedDiff).toBeNull();
   });
@@ -146,9 +183,9 @@ describe("accumulateRows", () => {
 
   test("error row (working: false) is excluded from all counts", () => {
     const rows: RowInput[] = [
-      { actual: 9, fixedWork: 8, working: true, inProgress: null }, // worked day
-      { actual: null, fixedWork: null, working: false, inProgress: null }, // error row
-      { actual: null, fixedWork: null, working: true, inProgress: null }, // future day
+      { actual: 9, fixedWork: 8, working: true, inProgress: null, past: false }, // worked day
+      { actual: null, fixedWork: null, working: false, inProgress: null, past: false }, // error row
+      { actual: null, fixedWork: null, working: true, inProgress: null, past: false }, // future day
     ];
     const result = accumulateRows(rows);
     expect(result.totalWorkDays).toBe(2); // worked + future (not error)
@@ -157,13 +194,17 @@ describe("accumulateRows", () => {
   });
 
   test("actual equals DEFAULT_EXPECTED_HOURS contributes 0 to overtimeDiff", () => {
-    const rows: RowInput[] = [{ actual: 8, fixedWork: 8, working: true, inProgress: null }];
+    const rows: RowInput[] = [
+      { actual: 8, fixedWork: 8, working: true, inProgress: null, past: false },
+    ];
     const result = accumulateRows(rows);
     expect(result.overtimeDiff).toBe(0);
   });
 
   test("actual below DEFAULT_EXPECTED_HOURS contributes 0 to overtimeDiff", () => {
-    const rows: RowInput[] = [{ actual: 7, fixedWork: 8, working: true, inProgress: null }];
+    const rows: RowInput[] = [
+      { actual: 7, fixedWork: 8, working: true, inProgress: null, past: false },
+    ];
     const result = accumulateRows(rows);
     // Math.max(0, 7 - 8) = 0; undertime does not reduce overtimeDiff
     expect(result.overtimeDiff).toBe(0);
@@ -172,7 +213,7 @@ describe("accumulateRows", () => {
 
 describe("buildDashboardSummary", () => {
   test("empty data", () => {
-    const summary = buildDashboardSummary(makeData([]));
+    const summary = summarize(makeData([]));
     expect(summary).toMatchObject({
       totalWorkDays: 0,
       workedDays: 0,
@@ -184,7 +225,7 @@ describe("buildDashboardSummary", () => {
   });
 
   test("basic summary computation with worked days", () => {
-    const summary = buildDashboardSummary(
+    const summary = summarize(
       makeData([
         makeDashboardRow({
           date: "03/01（月）",
@@ -225,18 +266,18 @@ describe("buildDashboardSummary", () => {
     // フレックスでは日次の 実績−所定 は残業ではないため、
     // 月次集計の基準外労働時間を優先する (issue #44)
     const rows = [makeDashboardRow({ actual: 9, fixedWork: 8 })];
-    const summary = buildDashboardSummary({ ...makeData(rows), statutoryOvertime: 5.5 });
+    const summary = summarize({ ...makeData(rows), statutoryOvertime: 5.5 });
     expect(summary.totalOvertime).toBeCloseTo(5.5);
   });
 
   test("null statutoryOvertime falls back to day-based totalOvertime", () => {
     const rows = [makeDashboardRow({ actual: 9, fixedWork: 8 })];
-    const summary = buildDashboardSummary({ ...makeData(rows), statutoryOvertime: null });
+    const summary = summarize({ ...makeData(rows), statutoryOvertime: null });
     expect(summary.totalOvertime).toBeCloseTo(1);
   });
 
   test("working: false rows are excluded from work day counts", () => {
-    const summary = buildDashboardSummary(
+    const summary = summarize(
       makeData([
         makeDashboardRow({
           date: "03/01（土）",
@@ -257,7 +298,7 @@ describe("buildDashboardSummary", () => {
   });
 
   test("future working days counted as remainingDays", () => {
-    const summary = buildDashboardSummary(
+    const summary = summarize(
       makeData([
         makeDashboardRow({ date: "03/01（月）", actual: 8, fixedWork: 8 }),
         makeDashboardRow({ date: "03/02（火）" }),
@@ -269,6 +310,20 @@ describe("buildDashboardSummary", () => {
     expect(summary.remainingDays).toBe(2);
   });
 
+  test("a past blank working day is not a remaining day but stays in the required hours", () => {
+    const rows = [
+      makeDashboardRow({ date: "03/02（月）", actual: 9, fixedWork: 8 }),
+      makeDashboardRow({ date: "03/03（火）" }),
+      makeDashboardRow({ date: "03/04（水）" }),
+    ];
+    const jst0304 = new Date("2026-03-04T00:00:00Z");
+    const summary = buildDashboardSummary(makeData(rows), jst0304);
+    expect(summary).toMatchObject({
+      remainingDays: 1,
+      remainingRequired: expect.closeTo(2 * DEFAULT_EXPECTED_HOURS - 1),
+    });
+  });
+
   test("projectedTotal extrapolates from average of worked days", () => {
     const rows = [];
     for (let i = 0; i < 5; i++) {
@@ -277,12 +332,12 @@ describe("buildDashboardSummary", () => {
     for (let i = 0; i < 10; i++) {
       rows.push(makeDashboardRow({ date: `03/${i + 6}` }));
     }
-    const summary = buildDashboardSummary(makeData(rows));
+    const summary = summarize(makeData(rows));
     expect(summary.projectedTotal).toBeCloseTo(127.5);
   });
 
   test("nightOvertime is aggregated into totalNightOvertime", () => {
-    const summary = buildDashboardSummary(
+    const summary = summarize(
       makeData([
         makeDashboardRow({ date: "03/01", actual: 10, fixedWork: 8, nightOvertime: 1.5 }),
         makeDashboardRow({ date: "03/02", actual: 9, fixedWork: 8, nightOvertime: 0.5 }),
@@ -292,7 +347,7 @@ describe("buildDashboardSummary", () => {
   });
 
   test("projectedTotal = 0 when workedDays = 0", () => {
-    const summary = buildDashboardSummary(
+    const summary = summarize(
       makeData([
         makeDashboardRow({ date: "03/01（月）" }),
         makeDashboardRow({ date: "03/02（火）" }),
@@ -309,12 +364,12 @@ describe("buildDashboardSummary", () => {
       { label: "有休", used: 2, remaining: 8 },
       { label: "代休", used: 1, remaining: 0 },
     ];
-    const summary = buildDashboardSummary(makeData([], leaves));
+    const summary = summarize(makeData([], leaves));
     expect(summary.leaveBalances).toStrictEqual(leaves);
   });
 
   test("per-row diff uses DEFAULT_EXPECTED_HOURS: two Mondays with different actuals", () => {
-    const summary = buildDashboardSummary(
+    const summary = summarize(
       makeData([
         makeDashboardRow({ date: "03/03（月）", actual: 8, fixedWork: 8 }),
         makeDashboardRow({ date: "03/10（月）", actual: 10, fixedWork: 8 }),
@@ -327,7 +382,7 @@ describe("buildDashboardSummary", () => {
   });
 
   test("isPublicHoliday is true when schedule contains 公休", () => {
-    const summary = buildDashboardSummary(
+    const summary = summarize(
       makeData([
         makeDashboardRow({ date: "03/01", schedule: "複数回休憩(公休)", working: false }),
         makeDashboardRow({ date: "03/02", actual: 8, fixedWork: 8 }),
@@ -344,7 +399,7 @@ describe("buildDashboardSummary", () => {
     for (let day = 2; day <= totalWorkDays; day++) {
       rows.push(makeDashboardRow({ date: `03/${day}` }));
     }
-    const summary = buildDashboardSummary(makeData(rows));
+    const summary = summarize(makeData(rows));
     // 分母は月全体の所定時間(勤務済み日だけを分母にすると常に100%になってしまう)
     const expected = (workedHours / (totalWorkDays * DEFAULT_EXPECTED_HOURS)) * 100;
     expect(summary.progressPercent).toBeCloseTo(expected);

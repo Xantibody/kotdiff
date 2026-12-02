@@ -2,6 +2,7 @@ import type { LeaveBalance } from "../value-objects/LeaveBalance";
 import type { DecimalHours } from "../value-objects/TimeRecord";
 import type { DashboardData, KotDayType } from "../../types";
 import { DEFAULT_EXPECTED_HOURS, PUBLIC_HOLIDAY_KEYWORD } from "../constants";
+import { isDateTextBeforeJstDay } from "../value-objects/WorkDayDate";
 
 export interface RowInput {
   readonly actual: number | null;
@@ -11,12 +12,18 @@ export interface RowInput {
     readonly estimatedWorkTime: DecimalHours;
     readonly status: "working" | "onBreak";
   } | null;
+  // The day is before today (JST)
+  readonly past: boolean;
 }
 
 export interface AccumulateResult {
   readonly totalWorkDays: number;
   readonly workedDays: number;
+  // Working days from today on that are not worked yet
   readonly remainingDays: number;
+  // Hours still to work this month to bring the savings to ±0. A past blank working day
+  // is not a remaining day, but the month still requires its hours
+  readonly remainingRequired: number;
   readonly totalActual: number;
   readonly totalExpected: number;
   readonly cumulativeDiff: number;
@@ -28,6 +35,7 @@ export function accumulateRows(rows: readonly RowInput[]): AccumulateResult {
   let totalWorkDays = 0;
   let workedDays = 0;
   let remainingDays = 0;
+  let missedDays = 0;
   let totalActual = 0;
   let totalExpected = 0;
   let cumulativeDiff = 0;
@@ -51,6 +59,8 @@ export function accumulateRows(rows: readonly RowInput[]): AccumulateResult {
     } else if (row.inProgress) {
       inProgressEstimatedDiff = row.inProgress.estimatedWorkTime - DEFAULT_EXPECTED_HOURS;
       remainingDays++;
+    } else if (row.past) {
+      missedDays++;
     } else {
       remainingDays++;
     }
@@ -60,6 +70,7 @@ export function accumulateRows(rows: readonly RowInput[]): AccumulateResult {
     totalWorkDays,
     workedDays,
     remainingDays,
+    remainingRequired: (remainingDays + missedDays) * DEFAULT_EXPECTED_HOURS - cumulativeDiff,
     totalActual,
     totalExpected,
     cumulativeDiff,
@@ -72,6 +83,7 @@ export interface DashboardSummary {
   readonly totalWorkDays: number;
   readonly workedDays: number;
   readonly remainingDays: number;
+  readonly remainingRequired: number;
   readonly totalActual: number;
   readonly totalExpected: number;
   readonly cumulativeDiff: number;
@@ -121,13 +133,14 @@ export interface UnworkedDailyRow extends DailyRowBase {
 
 export type DailyRowSummary = WorkedDailyRow | UnworkedDailyRow;
 
-export function buildDashboardSummary(data: DashboardData): DashboardSummary {
+export function buildDashboardSummary(data: DashboardData, now: Date): DashboardSummary {
   // Use accumulateRows as the single source of truth for all summary totals
   const rowInputs: RowInput[] = data.rows.map((row) => ({
     actual: row.actual,
     fixedWork: row.fixedWork,
     working: row.working,
     inProgress: null,
+    past: isDateTextBeforeJstDay(row.date, now),
   }));
   const acc = accumulateRows(rowInputs);
 
@@ -208,6 +221,7 @@ export function buildDashboardSummary(data: DashboardData): DashboardSummary {
     totalWorkDays: acc.totalWorkDays,
     workedDays: acc.workedDays,
     remainingDays: acc.remainingDays,
+    remainingRequired: acc.remainingRequired,
     totalActual: acc.totalActual,
     totalExpected: acc.totalExpected,
     cumulativeDiff: acc.cumulativeDiff,

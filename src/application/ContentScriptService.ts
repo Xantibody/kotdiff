@@ -20,6 +20,7 @@ import {
 import { calcEstimatedWorkTime, calcClockOutTarget } from "../domain/value-objects/InProgressWork";
 import type { InProgressRowData } from "../domain/value-objects/InProgressWork";
 import { nowAsDecimalHours } from "../domain/value-objects/TimeRecord";
+import { isDateTextBeforeJstDay } from "../domain/value-objects/WorkDayDate";
 import { formatClockOutTime } from "../domain/value-objects/WorkDuration";
 import { DEFAULT_EXPECTED_HOURS } from "../domain/constants";
 import { KOTDIFF_MARKER_CLASS } from "../infrastructure/ui/styles";
@@ -67,7 +68,7 @@ function buildBannerData(
   statutoryOvertime: number | null,
   clockOutTarget: Exclude<BannerData["clockOutTarget"], undefined>,
 ): BannerData {
-  const remainingRequired = acc.remainingDays * DEFAULT_EXPECTED_HOURS - acc.cumulativeDiff;
+  const { remainingRequired } = acc;
   const avgPerDay = acc.remainingDays > 0 ? remainingRequired / acc.remainingDays : 0;
   return {
     remainingDays: acc.remainingDays,
@@ -210,11 +211,13 @@ export function createContentScriptService(
     let clockOutTarget: Exclude<BannerData["clockOutTarget"], undefined> = null;
 
     const rows = tbody.querySelectorAll("tr");
-    const ongoing = findCrossMidnightRow(rows, new Date());
+    const now = new Date();
+    const ongoing = findCrossMidnightRow(rows, now);
 
     for (const row of rows) {
       const fixedWork = getCellValue(row, "FIXED_WORK_MINUTE");
       const actual = getCellValue(row, "ALL_WORK_MINUTE");
+      const past = isDateTextBeforeJstDay(getCellText(row, "WORK_DAY"), now);
       // 日跨ぎ勤務中の行はエラー勤務扱いで isWorkingDay が false になるため別途検出する
       const crossMidnight = crossMidnightDataOf(ongoing, row);
       const working = isWorkingDay(row) || crossMidnight !== null;
@@ -228,10 +231,10 @@ export function createContentScriptService(
         if (breakTime !== null) {
           highlightBreakCellIfInsufficient(row, actual, breakTime);
         }
-        rowInputs.push({ actual, fixedWork, working, inProgress });
+        rowInputs.push({ actual, fixedWork, working, inProgress, past });
         row.append(td);
       } else if (working) {
-        const inProgressData = crossMidnight ?? detectSameDayInProgressRow(row, new Date());
+        const inProgressData = crossMidnight ?? detectSameDayInProgressRow(row, now);
 
         if (inProgressData) {
           ipRow = row;
@@ -239,16 +242,16 @@ export function createContentScriptService(
           const result = buildInProgressCell(row, inProgressData, displayCumulativeDiff);
           ({ inProgress, clockOutTarget } = result);
           ipDiffCell = result.td;
-          rowInputs.push({ actual, fixedWork, working, inProgress });
+          rowInputs.push({ actual, fixedWork, working, inProgress, past });
           row.append(result.td);
         } else {
           const td = createEmptyDiffCell();
-          rowInputs.push({ actual, fixedWork, working, inProgress });
+          rowInputs.push({ actual, fixedWork, working, inProgress, past });
           row.append(td);
         }
       } else {
         const td = createEmptyDiffCell();
-        rowInputs.push({ actual, fixedWork, working, inProgress });
+        rowInputs.push({ actual, fixedWork, working, inProgress, past });
         row.append(td);
       }
     }
