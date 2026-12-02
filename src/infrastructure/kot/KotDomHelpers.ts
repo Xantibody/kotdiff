@@ -1,5 +1,10 @@
-import { parseWorkTime, asDecimalHours } from "../../domain/value-objects/TimeRecord";
+import {
+  parseWorkTime,
+  asDecimalHours,
+  nowAsDecimalHours,
+} from "../../domain/value-objects/TimeRecord";
 import { parseAllTimeRecords } from "../../domain/services/WorkTimeParser";
+import { isOvernightShiftOngoing } from "../../domain/value-objects/InProgressWork";
 import type { InProgressRowData } from "../../domain/value-objects/InProgressWork";
 import type { DayTimeRecords } from "../../domain/services/TimeRecordErrorDetector";
 import { SATURDAY_CLASS, SUNDAY_CLASS, UNCOMPLETE_CLASS } from "./constants";
@@ -168,7 +173,7 @@ export function detectInProgressRow(row: Element): InProgressRowData | null {
 
 // 日跨ぎ勤務中の行を検出する。退勤前に日付が変わると KOT は前日行を
 // エラー勤務（specific-uncomplete）にするため isWorkingDay では拾えない。
-// 「昨日の日付 + エラー勤務 + 出勤打刻あり退勤打刻なし」を勤務継続中とみなす。
+// 「昨日の日付 + エラー勤務 + 出勤打刻あり退勤打刻なし + 出勤から 16 時間以内」を勤務継続中とみなす。
 export function detectCrossMidnightInProgressRow(
   row: Element,
   now: Date,
@@ -179,7 +184,10 @@ export function detectCrossMidnightInProgressRow(
   if (!isDatedYesterday(row, now)) {
     return null;
   }
-  return detectInProgressRow(row);
+  const data = detectInProgressRow(row);
+  return data !== null && isOvernightShiftOngoing(data.startTime, nowAsDecimalHours(now))
+    ? data
+    : null;
 }
 
 // 勤務中とみなすのは当日の行のみ。KOT は日付が変わるまで打刻忘れ行をエラー勤務に

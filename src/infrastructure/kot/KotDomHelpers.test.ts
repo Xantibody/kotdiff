@@ -283,6 +283,20 @@ describe("detectCrossMidnightInProgressRow", () => {
     expect(detectCrossMidnightInProgressRow(row, jst0703_0008)).toBeNull();
   });
 
+  // The day after a forgotten clock-out shows the same open row as a night shift.
+  // A shift longer than 16 hours is treated as the forgotten clock-out
+  test("returns null when yesterday's clock-in is more than 16 hours ago", () => {
+    const row = makeUncompleteRow("07/02（木）");
+    const jst0703_0900 = new Date("2026-07-03T00:00:00Z");
+    expect(detectCrossMidnightInProgressRow(row, jst0703_0900)).toBeNull();
+  });
+
+  test("keeps the row in progress up to 16 hours after clock-in", () => {
+    const row = makeUncompleteRow("07/02（木）");
+    const jst0703_0213 = new Date("2026-07-02T17:13:00Z");
+    expect(detectCrossMidnightInProgressRow(row, jst0703_0213)).not.toBeNull();
+  });
+
   test("detects across year boundary (12/31 row on 01/01)", () => {
     const row = makeUncompleteRow("12/31（木）");
     const now = new Date("2026-12-31T15:30:00Z"); // JST 2027-01-01 00:30
