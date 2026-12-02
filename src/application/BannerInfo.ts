@@ -64,6 +64,13 @@ function describeError({ kind, time }: TimeRecordError): string {
   return time === null ? ERROR_WORDING[kind] : `${formatPunchTime(time)} ${ERROR_WORDING[kind]}`;
 }
 
+// One line per error day: the date as the table writes it, then what is wrong with its punches
+function describeErrorWorkDay({ date, errors }: ErrorWorkDay): string {
+  return errors.length === 0
+    ? `${date} 原因不明（打刻の順番は正しい）`
+    : `${date} ${errors.map((error) => describeError(error)).join("、")}`;
+}
+
 // エラー勤務は KOT が労働時間を計上しないので時間貯金に入らない。直すまでずれることを、
 // どの日のどの打刻が原因かと合わせて知らせる (issue #45, #52)
 export function buildErrorWorkNotice(days: readonly ErrorWorkDay[]): ErrorWorkNotice | null {
@@ -72,11 +79,7 @@ export function buildErrorWorkNotice(days: readonly ErrorWorkDay[]): ErrorWorkNo
   }
   return {
     summary: `⚠ エラー勤務 ${days.length}日は修正されるまで時間貯金に反映されません`,
-    items: days.map(({ date, errors }) =>
-      errors.length === 0
-        ? `${date} 原因不明（打刻の順番は正しい）`
-        : `${date} ${errors.map((error) => describeError(error)).join("、")}`,
-    ),
+    items: days.map((day) => describeErrorWorkDay(day)),
   };
 }
 
