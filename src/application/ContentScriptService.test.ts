@@ -472,7 +472,8 @@ describe("ContentScriptService", () => {
         expect(messaging.sendMessage).toHaveBeenCalledWith({
           type: "kotdiff-timecard-viewed",
           timecardUrl: null,
-          errorDays: 1,
+          pageUrl: location.href,
+          errorWork: ["07/01（水） 10:13 出勤の退勤打刻がない"],
         });
       });
 
@@ -486,6 +487,23 @@ describe("ContentScriptService", () => {
         expect(messaging.sendMessage).not.toHaveBeenCalledWith(
           expect.objectContaining({ type: "kotdiff-timecard-viewed" }),
         );
+      });
+
+      // The debug page then says why the badge did not change after opening KOT
+      test("writes to the debug log which days the other month's timecard holds", () => {
+        const { storage, messaging } = setup();
+        useFakeTimers(new Date("2026-08-03T01:00:00Z"));
+        mountErrorRow("07/01（水）");
+
+        createContentScriptService(storage, messaging, createMockTimer()).run();
+
+        expect(messaging.sendMessage).toHaveBeenCalledWith({
+          type: "kotdiff-page-log",
+          level: "info",
+          message: expect.stringContaining(
+            "No row for today in this timecard (07/01（水） to 07/01（水）)",
+          ),
+        });
       });
     });
 
@@ -528,6 +546,11 @@ describe("ContentScriptService", () => {
           "⚠ KotDiff: 勤怠の表に「労働合計」の列が無いので、差分を計算できません。KOT の表示項目を確かめてください",
         );
         expect(storage.setDashboardData).not.toHaveBeenCalled();
+        expect(messaging.sendMessage).toHaveBeenCalledWith({
+          type: "kotdiff-page-log",
+          level: "error",
+          message: "Timecard table has no column: 労働合計",
+        });
       });
     });
 

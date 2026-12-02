@@ -23,4 +23,16 @@ describe("ChromeAlarmsAdapter", () => {
     await chromeAlarmsAdapter.ensure("check", 15);
     expect(mockCreate).not.toHaveBeenCalled();
   });
+
+  test("nextRun gives the time the alarm fires next", async () => {
+    expect.hasAssertions();
+    mockGet.mockResolvedValue({ name: "check", scheduledTime: 1000, periodInMinutes: 15 });
+    await expect(chromeAlarmsAdapter.nextRun("check")).resolves.toBe(1000);
+  });
+
+  test("nextRun gives null when the alarm does not exist", async () => {
+    expect.hasAssertions();
+    mockGet.mockResolvedValue(undefined);
+    await expect(chromeAlarmsAdapter.nextRun("check")).resolves.toBeNull();
+  });
 });

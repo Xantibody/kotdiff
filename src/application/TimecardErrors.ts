@@ -1,7 +1,10 @@
+import { describeErrorWorkDay } from "./BannerInfo";
 import type { ErrorWorkDay } from "./BannerInfo";
 import { detectTimeRecordErrors } from "../domain/services/TimeRecordErrorDetector";
 import type { InProgressRowData } from "../domain/value-objects/InProgressWork";
 import type { TimecardCheck } from "../domain/value-objects/TimecardCheck";
+import type { KotPage } from "../infrastructure/kot/KotTimecardFetcher";
+import { maskTimecardUrl } from "../infrastructure/kot/TimecardUrl";
 import {
   isErrorWorkRow,
   readDayTimeRecords,
@@ -59,7 +62,11 @@ export function readTimecardErrors(page: Document, now: Date): ErrorWorkDay[] | 
 
 // Reads a timecard fetched in the background. Needs DOMParser, which Chrome's service worker
 // lacks, so Chrome runs this in the offscreen document
-export function checkTimecardHtml(html: string, now: Date): TimecardCheck {
-  const errors = readTimecardErrors(new DOMParser().parseFromString(html, "text/html"), now);
-  return errors === null ? { kind: "loggedOut" } : { kind: "checked", errorDays: errors.length };
+export function checkTimecardPage({ html, url }: KotPage, now: Date): TimecardCheck {
+  const page = new DOMParser().parseFromString(html, "text/html");
+  const errors = readTimecardErrors(page, now);
+  if (errors === null) {
+    return { kind: "loggedOut", page: { title: page.title, url: maskTimecardUrl(url) } };
+  }
+  return { kind: "checked", errorWork: errors.map((day) => describeErrorWorkDay(day)) };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vite-plus/test";
-import { checkTimecardHtml, readTimecardErrors } from "./TimecardErrors";
+import { checkTimecardPage, readTimecardErrors } from "./TimecardErrors";
 
 vi.setConfig({ testTimeout: 5000 });
 
@@ -32,21 +32,35 @@ function timecard(rows: readonly RowSpec[]): Document {
 
 // JST 2026-07-07 14:00
 const NOW = new Date("2026-07-07T05:00:00Z");
+const KOT_URL = "https://s2.ta.kingoftime.jp/admin/abcdefghijklmnop";
 
-describe("checkTimecardHtml", () => {
+describe("checkTimecardPage", () => {
   test("counts the error days of a fetched timecard", () => {
     const page = timecard([
       { date: "07/01（水）", start: "09:00", end: "", error: true },
       { date: "07/02（木）", start: "", end: "18:00", error: true },
     ]);
-    expect(checkTimecardHtml(page.documentElement.outerHTML, NOW)).toStrictEqual({
+    expect(
+      checkTimecardPage({ html: page.documentElement.outerHTML, url: KOT_URL }, NOW),
+    ).toStrictEqual({
       kind: "checked",
-      errorDays: 2,
+      errorWork: [
+        "07/01（水） 09:00 出勤の退勤打刻がない",
+        "07/02（木） 18:00 退勤の前に出勤打刻がない",
+      ],
     });
   });
 
-  test("reports the login page as logged out", () => {
-    expect(checkTimecardHtml("<form id=login></form>", NOW)).toStrictEqual({ kind: "loggedOut" });
+  test("reports the login page as logged out, with its title and masked URL", () => {
+    expect(
+      checkTimecardPage(
+        { html: "<title>ログイン</title><form id=login></form>", url: KOT_URL },
+        NOW,
+      ),
+    ).toStrictEqual({
+      kind: "loggedOut",
+      page: { title: "ログイン", url: "https://s2.ta.kingoftime.jp/admin/abcd…mnop" },
+    });
   });
 });
 

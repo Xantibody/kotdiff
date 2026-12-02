@@ -5,11 +5,11 @@ vi.setConfig({ testTimeout: 5000 });
 
 describe("errorBadge", () => {
   test("shows nothing when the timecard has no error days", () => {
-    expect(errorBadge({ kind: "checked", errorDays: 0 }).text).toBe("");
+    expect(errorBadge({ kind: "checked", errorWork: [] }).text).toBe("");
   });
 
   test("shows the number of error days in red", () => {
-    expect(errorBadge({ kind: "checked", errorDays: 3 })).toStrictEqual({
+    expect(errorBadge({ kind: "checked", errorWork: ["a", "b", "c"] })).toStrictEqual({
       text: "3",
       color: "#d32f2f",
       title: "KotDiff: エラー勤務 3日",

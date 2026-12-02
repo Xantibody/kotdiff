@@ -30,6 +30,10 @@ export default defineConfig({
     content: script("src/content.ts", "content"),
     background: script("src/background.ts", "background"),
     offscreen: script("src/offscreen.ts", "offscreen"),
+    // AIDEV-NOTE: an environment other than client is built for a server and leaves React
+    // out of the bundle, so a page that renders with React says it runs in the browser
+    popup: { ...script("src/popup/index.tsx", "popup"), consumer: "client" },
+    debug: { ...script("src/debug/index.tsx", "debug"), consumer: "client" },
     client: script("src/dashboard/index.tsx", "dashboard"),
   },
 

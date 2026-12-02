@@ -15,6 +15,7 @@ describe("ChromeErrorCheckStorageAdapter", () => {
     await expect(chromeErrorCheckStorageAdapter.getErrorCheck()).resolves.toStrictEqual({
       enabled: false,
       timecardUrl: null,
+      errorWork: [],
     });
   });
 
@@ -23,7 +24,7 @@ describe("ChromeErrorCheckStorageAdapter", () => {
     mockGet.mockResolvedValue({ [KEY]: { enabled: true, timecardUrl: null } });
     await chromeErrorCheckStorageAdapter.setTimecardUrl("https://example.kingoftime.jp/admin/x");
     expect(mockSet).toHaveBeenCalledWith({
-      [KEY]: { enabled: true, timecardUrl: "https://example.kingoftime.jp/admin/x" },
+      [KEY]: { enabled: true, timecardUrl: "https://example.kingoftime.jp/admin/x", errorWork: [] },
     });
   });
 
@@ -31,6 +32,27 @@ describe("ChromeErrorCheckStorageAdapter", () => {
     expect.hasAssertions();
     mockGet.mockResolvedValue({ [KEY]: { enabled: true, timecardUrl: "u" } });
     await chromeErrorCheckStorageAdapter.setErrorCheckEnabled(false);
-    expect(mockSet).toHaveBeenCalledWith({ [KEY]: { enabled: false, timecardUrl: "u" } });
+    expect(mockSet).toHaveBeenCalledWith({
+      [KEY]: { enabled: false, timecardUrl: "u", errorWork: [] },
+    });
+  });
+
+  test("saving the error days keeps the on/off setting and the URL", async () => {
+    expect.hasAssertions();
+    mockGet.mockResolvedValue({ [KEY]: { enabled: true, timecardUrl: "u", errorWork: ["old"] } });
+    await chromeErrorCheckStorageAdapter.setErrorWork(["12/04（金） 打刻がない"]);
+    expect(mockSet).toHaveBeenCalledWith({
+      [KEY]: { enabled: true, timecardUrl: "u", errorWork: ["12/04（金） 打刻がない"] },
+    });
+  });
+
+  test("reads error days saved in another shape as none", async () => {
+    expect.hasAssertions();
+    mockGet.mockResolvedValue({ [KEY]: { enabled: true, timecardUrl: "u", errorWork: [1] } });
+    await expect(chromeErrorCheckStorageAdapter.getErrorCheck()).resolves.toStrictEqual({
+      enabled: true,
+      timecardUrl: "u",
+      errorWork: [],
+    });
   });
 });

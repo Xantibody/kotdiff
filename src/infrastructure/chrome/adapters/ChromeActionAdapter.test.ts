@@ -1,35 +1,36 @@
 import { describe, test, expect, vi } from "vite-plus/test";
 
-import { defined } from "../../../test-utils";
 import { chromeActionAdapter } from "./ChromeActionAdapter";
 
 vi.setConfig({ testTimeout: 5000 });
 
-const mockAddListener = vi.fn<(listener: (tab: Pick<chrome.tabs.Tab, "id">) => void) => void>();
-const mockChrome = {
-  action: {
-    onClicked: { addListener: mockAddListener },
-  },
-};
-vi.stubGlobal("chrome", mockChrome);
+const setBadgeText = vi
+  .fn<(details: Readonly<{ text: string }>) => Promise<void>>()
+  .mockResolvedValue();
+const setBadgeBackgroundColor = vi
+  .fn<(details: Readonly<{ color: string }>) => Promise<void>>()
+  .mockResolvedValue();
+const setTitle = vi
+  .fn<(details: Readonly<{ title: string }>) => Promise<void>>()
+  .mockResolvedValue();
+const getBadgeText = vi
+  .fn<(details: Readonly<Record<string, never>>) => Promise<string>>()
+  .mockResolvedValue("3");
+vi.stubGlobal("chrome", {
+  action: { setBadgeText, setBadgeBackgroundColor, setTitle, getBadgeText },
+});
 
 describe("ChromeActionAdapter", () => {
-  test("onClicked registers listener and calls handler with tabId", () => {
-    const handler = vi.fn<Parameters<typeof chromeActionAdapter.onClicked>[0]>();
-    chromeActionAdapter.onClicked(handler);
-    expect(mockAddListener).toHaveBeenCalledTimes(1);
-
-    const registeredListener = defined(mockAddListener.mock.calls[0]?.[0]);
-    registeredListener({ id: 7 });
-    expect(handler).toHaveBeenCalledWith(7);
+  test("setBadge sets the text, its colour and the tooltip", async () => {
+    expect.hasAssertions();
+    await chromeActionAdapter.setBadge({ text: "2", color: "#d32f2f", title: "KotDiff" });
+    expect(setBadgeText).toHaveBeenCalledWith({ text: "2" });
+    expect(setBadgeBackgroundColor).toHaveBeenCalledWith({ color: "#d32f2f" });
+    expect(setTitle).toHaveBeenCalledWith({ title: "KotDiff" });
   });
 
-  test("onClicked does not call handler when tab.id is undefined", () => {
-    const handler = vi.fn<Parameters<typeof chromeActionAdapter.onClicked>[0]>();
-    chromeActionAdapter.onClicked(handler);
-
-    const registeredListener = defined(mockAddListener.mock.calls[0]?.[0]);
-    registeredListener({ id: undefined });
-    expect(handler).not.toHaveBeenCalled();
+  test("getBadgeText reads the text the icon shows now", async () => {
+    expect.hasAssertions();
+    await expect(chromeActionAdapter.getBadgeText()).resolves.toBe("3");
   });
 });

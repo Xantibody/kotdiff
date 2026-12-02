@@ -14,12 +14,13 @@ export function errorBadge(check: TimecardCheck): ActionBadge {
       title: "KotDiff: KOT にログインすると確認を再開します",
     };
   }
-  if (check.errorDays === 0) {
+  const days = check.errorWork.length;
+  if (days === 0) {
     return { text: "", color: ERROR_COLOR, title: "KotDiff" };
   }
   return {
-    text: String(check.errorDays),
+    text: String(days),
     color: ERROR_COLOR,
-    title: `KotDiff: エラー勤務 ${check.errorDays}日`,
+    title: `KotDiff: エラー勤務 ${days}日`,
   };
 }

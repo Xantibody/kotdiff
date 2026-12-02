@@ -1,7 +1,8 @@
+import { isTextList } from "../../../domain/value-objects/TimecardCheck";
 import { ERROR_CHECK_KEY } from "../constants";
 import type { ErrorCheckSettings, ErrorCheckStoragePort } from "../ports/ErrorCheckStoragePort";
 
-const DEFAULT_SETTINGS: ErrorCheckSettings = { enabled: false, timecardUrl: null };
+const DEFAULT_SETTINGS: ErrorCheckSettings = { enabled: false, timecardUrl: null, errorWork: [] };
 
 function toSettings(value: unknown): ErrorCheckSettings {
   if (typeof value !== "object" || value === null) {
@@ -10,7 +11,11 @@ function toSettings(value: unknown): ErrorCheckSettings {
   const enabled = "enabled" in value && value.enabled === true;
   const timecardUrl =
     "timecardUrl" in value && typeof value.timecardUrl === "string" ? value.timecardUrl : null;
-  return { enabled, timecardUrl };
+  const errorWork =
+    "errorWork" in value && isTextList(value.errorWork)
+      ? value.errorWork
+      : DEFAULT_SETTINGS.errorWork;
+  return { enabled, timecardUrl, errorWork };
 }
 
 async function read(): Promise<ErrorCheckSettings> {
@@ -31,5 +36,9 @@ export const chromeErrorCheckStorageAdapter = {
 
   async setTimecardUrl(timecardUrl: string): Promise<void> {
     await write({ ...(await read()), timecardUrl });
+  },
+
+  async setErrorWork(errorWork: readonly string[]): Promise<void> {
+    await write({ ...(await read()), errorWork });
   },
 } satisfies ErrorCheckStoragePort;

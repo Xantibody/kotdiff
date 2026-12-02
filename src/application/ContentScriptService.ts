@@ -2,8 +2,14 @@ import type { StoragePort } from "../infrastructure/chrome/ports/StoragePort";
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
 import { accumulateRows } from "../domain/aggregates/WorkMonth";
 import type { AccumulateResult, RowInput } from "../domain/aggregates/WorkMonth";
-import { buildBannerLines, buildErrorWorkNotice, buildMissingColumnsLine } from "./BannerInfo";
+import {
+  buildBannerLines,
+  buildErrorWorkNotice,
+  buildMissingColumnsLine,
+  describeErrorWorkDay,
+} from "./BannerInfo";
 import type { BannerData, ErrorWorkDay } from "./BannerInfo";
+import type { PageLogMessage } from "./types";
 import { isThisMonthTimecard, missingColumns } from "./TimecardTable";
 import {
   collectErrorWork,
@@ -11,7 +17,7 @@ import {
   findCrossMidnightRow,
   TIMECARD_TABLE_SELECTOR,
 } from "./TimecardErrors";
-import { timecardUrlOf } from "../infrastructure/kot/TimecardUrl";
+import { maskTimecardUrl, timecardUrlOf } from "../infrastructure/kot/TimecardUrl";
 import {
   getCellValue,
   isWorkingDay,
@@ -90,17 +96,41 @@ function renderErrorWork(banner: HTMLElement, errorWork: readonly ErrorWorkDay[]
   }
 }
 
+// Writes a line to the debug page's log, for a timecard this page read but did not report
+function sendPageLog(
+  messaging: MessagingPort,
+  level: PageLogMessage["level"],
+  message: string,
+): void {
+  const msg: PageLogMessage = { type: "kotdiff-page-log", level, message };
+  messaging.sendMessage(msg).catch(console.error);
+}
+
 // Tells the background the error days for the toolbar badge, and the URL it can fetch the
 // timecard from later. Only this month's timecard counts, so another month's page is not reported
-function reportTimecard(messaging: MessagingPort, thisMonth: boolean, errorDays: number): void {
+function reportTimecard(
+  messaging: MessagingPort,
+  rows: Iterable<Element>,
+  thisMonth: boolean,
+  errorWork: readonly string[],
+): void {
   if (!thisMonth) {
+    const dates = [...rows]
+      .map((row) => getCellText(row, "WORK_DAY"))
+      .filter((text) => text !== "");
+    sendPageLog(
+      messaging,
+      "info",
+      `No row for today in this timecard (${dates[0] ?? "none"} to ${dates.at(-1) ?? "none"}), so it was not used: ${maskTimecardUrl(location.href)}`,
+    );
     return;
   }
   messaging
     .sendMessage({
       type: "kotdiff-timecard-viewed",
       timecardUrl: timecardUrlOf(location.href),
-      errorDays,
+      pageUrl: maskTimecardUrl(location.href),
+      errorWork,
     })
     .catch(console.error);
 }
@@ -204,6 +234,7 @@ export function createContentScriptService(
     const missing = missingColumns(rows);
     if (missing.length > 0) {
       renderMissingColumns(table, missing);
+      sendPageLog(messaging, "error", `Timecard table has no column: ${missing.join(", ")}`);
       return;
     }
 
@@ -278,7 +309,12 @@ export function createContentScriptService(
     }
     const errorWork = collectErrorWork(rows, ongoing);
     renderErrorWork(banner, errorWork);
-    reportTimecard(messaging, thisMonth, errorWork.length);
+    reportTimecard(
+      messaging,
+      rows,
+      thisMonth,
+      errorWork.map((day) => describeErrorWorkDay(day)),
+    );
     table.parentElement?.insertBefore(banner, table);
 
     // Tooltips

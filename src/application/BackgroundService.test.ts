@@ -4,7 +4,6 @@ import { createBackgroundService } from "./BackgroundService";
 import type { BackgroundServiceInstance } from "./BackgroundService";
 import type { StoragePort } from "../infrastructure/chrome/ports/StoragePort";
 import type { TabsPort } from "../infrastructure/chrome/ports/TabsPort";
-import type { ActionPort } from "../infrastructure/chrome/ports/ActionPort";
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
 import type { ContextMenusPort } from "../infrastructure/chrome/ports/ContextMenusPort";
 
@@ -30,13 +29,6 @@ function createMockStorage(): StoragePort {
   };
 }
 
-function createMockAction(): ActionPort {
-  return {
-    onClicked: vi.fn<ActionPort["onClicked"]>(),
-    setBadge: vi.fn<ActionPort["setBadge"]>().mockResolvedValue(undefined),
-  };
-}
-
 function createMockTabs(): TabsPort {
   return {
     openTab: vi.fn<TabsPort["openTab"]>().mockResolvedValue(undefined),
@@ -59,57 +51,32 @@ function createMockMessaging(): MessagingPort {
 function createMockContextMenus(): ContextMenusPort {
   return {
     create: vi.fn<ContextMenusPort["create"]>(),
-    setChecked: vi.fn<ContextMenusPort["setChecked"]>().mockResolvedValue(undefined),
     onClicked: vi.fn<ContextMenusPort["onClicked"]>(),
   };
 }
 
 function setup(): {
   storage: StoragePort;
-  action: ActionPort;
   tabs: TabsPort;
   messaging: MessagingPort;
   contextMenus: ContextMenusPort;
   service: BackgroundServiceInstance;
 } {
   const storage = createMockStorage();
-  const action = createMockAction();
   const tabs = createMockTabs();
   const messaging = createMockMessaging();
   const contextMenus = createMockContextMenus();
-  const service = createBackgroundService(storage, action, tabs, messaging, contextMenus);
-  return { storage, action, tabs, messaging, contextMenus, service };
+  const service = createBackgroundService(storage, tabs, messaging, contextMenus);
+  return { storage, tabs, messaging, contextMenus, service };
 }
 
 describe("BackgroundService", () => {
   describe("init()", () => {
-    test("registers listeners on action, contextMenus, and messaging", () => {
-      const { action, contextMenus, messaging, service } = setup();
+    test("registers listeners on contextMenus and messaging", () => {
+      const { contextMenus, messaging, service } = setup();
       service.init();
-      expect(action.onClicked).toHaveBeenCalledTimes(1);
       expect(contextMenus.onClicked).toHaveBeenCalledTimes(1);
       expect(messaging.onMessage).toHaveBeenCalledTimes(1);
-    });
-
-    test("action.onClicked triggers openDashboardTab", async () => {
-      expect.hasAssertions();
-      const { storage, action, tabs, messaging, service } = setup();
-      vi.mocked(messaging.getExtensionUrl).mockReturnValue("chrome-extension://id/dashboard.html");
-      vi.mocked(storage.getDashboardData).mockResolvedValue({
-        rows: [],
-        leaveBalances: [],
-        generatedAt: "2024-01-01T00:00:00.000Z",
-      });
-      service.init();
-
-      const handler = defined(vi.mocked(action.onClicked).mock.calls[0]?.[0]);
-      handler(1);
-      await new Promise((resolve) => {
-        setTimeout(resolve, 0);
-      });
-
-      expect(messaging.getExtensionUrl).toHaveBeenCalledWith("dashboard.html");
-      expect(tabs.openTab).toHaveBeenCalledWith("chrome-extension://id/dashboard.html");
     });
   });
 
