@@ -269,7 +269,7 @@ async function checkDebugLog(extension: string): Promise<void> {
     newest?.replace(/127\.0\.0\.1:\d+/u, "127.0.0.1:PORT"),
     'Got the login page. Log in to KOT to resume (got "ログイン" from http://127.0.0.1:PORT/kot-fixture.html?page=login)',
   );
-  check("その前のログ", before, "1 error day");
+  check("その前のログ", before, "1 error day: 12/04（金） 09:00 出勤の退勤打刻がない");
   await browser("open", `${base}/popup.html`);
   const [state] = await textsOf('[role="switch"][aria-checked="true"]', 1);
   check("ポップアップのスイッチは ON", state === undefined ? "OFF" : "ON", "ON");

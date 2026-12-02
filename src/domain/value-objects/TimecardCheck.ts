@@ -1,6 +1,7 @@
 // Result of looking at this month's timecard, on the page the user opened or fetched in the background
 export type TimecardCheck =
-  | { readonly kind: "checked"; readonly errorDays: number }
+  // errorWork: one line per error day, saying which punch is wrong
+  | { readonly kind: "checked"; readonly errorWork: readonly string[] }
   // page: what came back instead of the timecard, so the debug page can show it. Absent when
   // nothing was fetched
   | { readonly kind: "loggedOut"; readonly page?: CheckedPage };
@@ -8,6 +9,10 @@ export type TimecardCheck =
 export interface CheckedPage {
   readonly title: string;
   readonly url: string;
+}
+
+export function isTextList(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 
 function isCheckedPage(value: unknown): value is CheckedPage {
@@ -29,5 +34,5 @@ export function isTimecardCheck(value: unknown): value is TimecardCheck {
   if (value.kind === "loggedOut") {
     return !("page" in value) || isCheckedPage(value.page);
   }
-  return value.kind === "checked" && "errorDays" in value && typeof value.errorDays === "number";
+  return value.kind === "checked" && "errorWork" in value && isTextList(value.errorWork);
 }

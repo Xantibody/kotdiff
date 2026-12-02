@@ -473,7 +473,7 @@ describe("ContentScriptService", () => {
           type: "kotdiff-timecard-viewed",
           timecardUrl: null,
           pageUrl: location.href,
-          errorDays: 1,
+          errorWork: ["07/01（水） 10:13 出勤の退勤打刻がない"],
         });
       });
 

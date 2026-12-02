@@ -8,6 +8,8 @@ import type { TimecardCheck } from "../domain/value-objects/TimecardCheck";
 
 vi.setConfig({ testTimeout: 5000 });
 
+const DAY1 = "07/01（水） 09:00 出勤の退勤打刻がない";
+const DAY2 = "07/02（木） 18:00 退勤の前に出勤打刻がない";
 const TIMECARD_URL =
   "https://s2.ta.kingoftime.jp/admin/abc?page_id=/working/monthly_individual_working_list";
 const NOW = new Date("2026-07-07T05:00:00Z");
@@ -56,7 +58,7 @@ function fakes(options: FakeOptions = {}): ErrorCheckDeps {
       append: vi.fn<ErrorCheckDeps["log"]["append"]>().mockResolvedValue(undefined),
     },
     timecard: fakeTimecard(
-      options.check === undefined ? { kind: "checked", errorDays: 2 } : options.check,
+      options.check === undefined ? { kind: "checked", errorWork: [DAY1, DAY2] } : options.check,
     ),
     now: () => NOW,
   };
@@ -77,12 +79,12 @@ function receive(deps: ErrorCheckDeps, msg: unknown): void {
   defined(vi.mocked(deps.messaging.onMessage).mock.calls[0]?.[0])(msg);
 }
 
-function viewed(timecardUrl: string | null, errorDays: number): unknown {
+function viewed(timecardUrl: string | null, errorWork: readonly string[]): unknown {
   return {
     type: "kotdiff-timecard-viewed",
     timecardUrl,
     pageUrl: timecardUrl ?? "https://s2.ta.kingoftime.jp/independent/x",
-    errorDays,
+    errorWork,
   };
 }
 
@@ -159,7 +161,7 @@ describe("ErrorCheckService", () => {
     expect.hasAssertions();
     const deps = fakes();
     createErrorCheckService(deps).init();
-    receive(deps, viewed(TIMECARD_URL, 1));
+    receive(deps, viewed(TIMECARD_URL, [DAY1]));
     await settle();
     expect(deps.storage.setTimecardUrl).toHaveBeenCalledWith(TIMECARD_URL);
     expect(deps.action.setBadge).toHaveBeenCalledWith(expect.objectContaining({ text: "1" }));
@@ -169,7 +171,7 @@ describe("ErrorCheckService", () => {
     expect.hasAssertions();
     const deps = fakes();
     createErrorCheckService(deps).init();
-    receive(deps, viewed(null, 1));
+    receive(deps, viewed(null, [DAY1]));
     await settle();
     expect(deps.storage.setTimecardUrl).not.toHaveBeenCalled();
     expect(deps.action.setBadge).toHaveBeenCalledWith(expect.objectContaining({ text: "1" }));
@@ -187,7 +189,7 @@ describe("ErrorCheckService", () => {
           at: "2026-07-07T05:00:00.000Z",
           level: "info",
           source: "alarm",
-          message: "2 error days",
+          message: `2 error days: ${DAY1} / ${DAY2}`,
         },
       ]);
     });
@@ -196,11 +198,11 @@ describe("ErrorCheckService", () => {
       expect.hasAssertions();
       const deps = fakes();
       createErrorCheckService(deps).init();
-      receive(deps, viewed(TIMECARD_URL, 1));
-      receive(deps, viewed(TIMECARD_URL, 0));
+      receive(deps, viewed(TIMECARD_URL, [DAY1]));
+      receive(deps, viewed(TIMECARD_URL, []));
       await settle();
       expect(logged(deps)).toStrictEqual([
-        expect.objectContaining({ source: "KOT page", message: "1 error day" }),
+        expect.objectContaining({ source: "KOT page", message: `1 error day: ${DAY1}` }),
         expect.objectContaining({ source: "KOT page", message: "No error days" }),
       ]);
     });
@@ -210,7 +212,7 @@ describe("ErrorCheckService", () => {
       expect.hasAssertions();
       const deps = fakes({ settings: { timecardUrl: TIMECARD_URL } });
       createErrorCheckService(deps).init();
-      receive(deps, viewed(null, 0));
+      receive(deps, viewed(null, []));
       await settle();
       expect(deps.storage.setTimecardUrl).not.toHaveBeenCalled();
       expect(logged(deps).at(-1)).toStrictEqual(
@@ -226,7 +228,7 @@ describe("ErrorCheckService", () => {
       expect.hasAssertions();
       const deps = fakes();
       createErrorCheckService(deps).init();
-      receive(deps, viewed(null, 0));
+      receive(deps, viewed(null, []));
       await settle();
       expect(logged(deps)).toContainEqual(
         expect.objectContaining({

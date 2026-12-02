@@ -1,3 +1,4 @@
+import { describeErrorWorkDay } from "./BannerInfo";
 import type { ErrorWorkDay } from "./BannerInfo";
 import { detectTimeRecordErrors } from "../domain/services/TimeRecordErrorDetector";
 import type { InProgressRowData } from "../domain/value-objects/InProgressWork";
@@ -67,5 +68,5 @@ export function checkTimecardPage({ html, url }: KotPage, now: Date): TimecardCh
   if (errors === null) {
     return { kind: "loggedOut", page: { title: page.title, url: maskTimecardUrl(url) } };
   }
-  return { kind: "checked", errorDays: errors.length };
+  return { kind: "checked", errorWork: errors.map((day) => describeErrorWorkDay(day)) };
 }

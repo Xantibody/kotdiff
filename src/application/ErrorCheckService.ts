@@ -44,11 +44,13 @@ const SOURCE = {
   popup: "popup",
 } as const;
 
-function checkedMessage(errorDays: number): string {
-  if (errorDays === 0) {
+// The days are listed in the banner's Japanese wording, so the line matches what KOT's page shows
+function checkedMessage(errorWork: readonly string[]): string {
+  if (errorWork.length === 0) {
     return "No error days";
   }
-  return errorDays === 1 ? "1 error day" : `${errorDays} error days`;
+  const count = errorWork.length === 1 ? "1 error day" : `${errorWork.length} error days`;
+  return `${count}: ${errorWork.join(" / ")}`;
 }
 
 function loggedOutMessage(page: CheckedPage | undefined): string {
@@ -91,7 +93,7 @@ export function createErrorCheckService(deps: ErrorCheckDeps): ErrorCheckService
     await show(check);
     await (check.kind === "loggedOut"
       ? log("error", source, loggedOutMessage(check.page))
-      : log("info", source, checkedMessage(check.errorDays)));
+      : log("info", source, checkedMessage(check.errorWork)));
   }
 
   async function turnOn(): Promise<void> {
@@ -132,8 +134,8 @@ export function createErrorCheckService(deps: ErrorCheckDeps): ErrorCheckService
     if (!isTimecardViewedMessage(msg)) {
       return;
     }
-    await show({ kind: "checked", errorDays: msg.errorDays });
-    await log("info", SOURCE.page, checkedMessage(msg.errorDays));
+    await show({ kind: "checked", errorWork: msg.errorWork });
+    await log("info", SOURCE.page, checkedMessage(msg.errorWork));
     if (msg.timecardUrl === null) {
       // The background check cannot fetch with this page's address. That is only a problem
       // when no earlier page gave one; the address says which KOT page it was

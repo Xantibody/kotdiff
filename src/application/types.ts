@@ -1,3 +1,5 @@
+import { isTextList } from "../domain/value-objects/TimecardCheck";
+
 export interface KotdiffMessage {
   readonly type: "kotdiff-open-dashboard";
 }
@@ -17,7 +19,8 @@ export interface TimecardViewedMessage {
   // The page's own address, with the session token hidden. Logged when no timecard URL
   // could be made from it
   readonly pageUrl: string;
-  readonly errorDays: number;
+  // One line per error day, as the banner lists them
+  readonly errorWork: readonly string[];
 }
 
 export function isTimecardViewedMessage(msg: unknown): msg is TimecardViewedMessage {
@@ -30,8 +33,8 @@ export function isTimecardViewedMessage(msg: unknown): msg is TimecardViewedMess
     (msg.timecardUrl === null || typeof msg.timecardUrl === "string") &&
     "pageUrl" in msg &&
     typeof msg.pageUrl === "string" &&
-    "errorDays" in msg &&
-    typeof msg.errorDays === "number"
+    "errorWork" in msg &&
+    isTextList(msg.errorWork)
   );
 }
 

@@ -5,7 +5,11 @@ vi.setConfig({ testTimeout: 5000 });
 
 describe("isTimecardCheck", () => {
   test("accepts a checked result with its error days", () => {
-    expect(isTimecardCheck({ kind: "checked", errorDays: 2 })).toBe(true);
+    expect(isTimecardCheck({ kind: "checked", errorWork: ["07/01（水） 打刻がない"] })).toBe(true);
+  });
+
+  test("rejects a checked result whose error days are not text", () => {
+    expect(isTimecardCheck({ kind: "checked", errorWork: [1] })).toBe(false);
   });
 
   test("accepts a logged-out result", () => {

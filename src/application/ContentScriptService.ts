@@ -2,7 +2,12 @@ import type { StoragePort } from "../infrastructure/chrome/ports/StoragePort";
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
 import { accumulateRows } from "../domain/aggregates/WorkMonth";
 import type { AccumulateResult, RowInput } from "../domain/aggregates/WorkMonth";
-import { buildBannerLines, buildErrorWorkNotice, buildMissingColumnsLine } from "./BannerInfo";
+import {
+  buildBannerLines,
+  buildErrorWorkNotice,
+  buildMissingColumnsLine,
+  describeErrorWorkDay,
+} from "./BannerInfo";
 import type { BannerData, ErrorWorkDay } from "./BannerInfo";
 import type { PageLogMessage } from "./types";
 import { isThisMonthTimecard, missingColumns } from "./TimecardTable";
@@ -107,7 +112,7 @@ function reportTimecard(
   messaging: MessagingPort,
   rows: Iterable<Element>,
   thisMonth: boolean,
-  errorDays: number,
+  errorWork: readonly string[],
 ): void {
   if (!thisMonth) {
     const dates = [...rows]
@@ -125,7 +130,7 @@ function reportTimecard(
       type: "kotdiff-timecard-viewed",
       timecardUrl: timecardUrlOf(location.href),
       pageUrl: maskTimecardUrl(location.href),
-      errorDays,
+      errorWork,
     })
     .catch(console.error);
 }
@@ -304,7 +309,12 @@ export function createContentScriptService(
     }
     const errorWork = collectErrorWork(rows, ongoing);
     renderErrorWork(banner, errorWork);
-    reportTimecard(messaging, rows, thisMonth, errorWork.length);
+    reportTimecard(
+      messaging,
+      rows,
+      thisMonth,
+      errorWork.map((day) => describeErrorWorkDay(day)),
+    );
     table.parentElement?.insertBefore(banner, table);
 
     // Tooltips

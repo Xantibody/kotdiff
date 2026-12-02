@@ -65,7 +65,7 @@ function describeError({ kind, time }: TimeRecordError): string {
 }
 
 // One line per error day: the date as the table writes it, then what is wrong with its punches
-function describeErrorWorkDay({ date, errors }: ErrorWorkDay): string {
+export function describeErrorWorkDay({ date, errors }: ErrorWorkDay): string {
   return errors.length === 0
     ? `${date} 原因不明（打刻の順番は正しい）`
     : `${date} ${errors.map((error) => describeError(error)).join("、")}`;

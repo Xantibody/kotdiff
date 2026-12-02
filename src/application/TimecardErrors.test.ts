@@ -44,7 +44,10 @@ describe("checkTimecardPage", () => {
       checkTimecardPage({ html: page.documentElement.outerHTML, url: KOT_URL }, NOW),
     ).toStrictEqual({
       kind: "checked",
-      errorDays: 2,
+      errorWork: [
+        "07/01（水） 09:00 出勤の退勤打刻がない",
+        "07/02（木） 18:00 退勤の前に出勤打刻がない",
+      ],
     });
   });
 

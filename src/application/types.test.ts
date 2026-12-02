@@ -15,6 +15,6 @@ describe("isCheckTimecardFailure", () => {
   });
 
   test("rejects a timecard check", () => {
-    expect(isCheckTimecardFailure({ kind: "checked", errorDays: 0 })).toBe(false);
+    expect(isCheckTimecardFailure({ kind: "checked", errorWork: [] })).toBe(false);
   });
 });
