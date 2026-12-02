@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { cp, mkdtemp, readFile, realpath, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import type { ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -72,10 +72,15 @@ function extensionId(dir: string): string {
 }
 
 async function serveFixture(): Promise<Fixture> {
-  const html = await readFile(new URL("kot-fixture.html", import.meta.url));
-  const server = createServer((_req, res: ServerResponse) => {
+  const html = await readFile(new URL("kot-fixture.html", import.meta.url), "utf8");
+  const emptied = html.replace(
+    '<td id="statutory-overtime">2.00</td>',
+    '<td id="statutory-overtime"></td>',
+  );
+  const server = createServer((req: IncomingMessage, res: ServerResponse) => {
+    const query = new URL(req.url ?? "/", "http://127.0.0.1").searchParams;
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    res.end(html);
+    res.end(query.get("statutory") === "empty" ? emptied : html);
   });
   await new Promise<void>((resolve) => {
     server.listen(0, "127.0.0.1", resolve);
@@ -99,10 +104,25 @@ function check(label: string, actual: string | undefined, expected: string): voi
   }
 }
 
-async function checkKotPage(extension: string, url: string): Promise<void> {
-  process.stdout.write("KOT の画面:\n");
-  await browser("--extension", extension, "open", url);
+async function openKotPage(url: string): Promise<void> {
+  await browser("open", url);
   await browser("wait", "th.kotdiff-injected");
+}
+
+async function readDashboard(extension: string): Promise<string> {
+  await browser("open", `chrome-extension://${extensionId(extension)}/dashboard.html`);
+  await browser("wait", "--text", "時間貯金");
+  const { body = "" } = await evaluate(`JSON.stringify({ body: document.body.innerText })`);
+  return body;
+}
+
+function overtimeOf(dashboard: string): string | undefined {
+  return /残業合計\n+(?<v>\S+)/u.exec(dashboard)?.groups?.v;
+}
+
+async function checkKotPage(url: string): Promise<void> {
+  process.stdout.write("KOT の画面:\n");
+  await openKotPage(url);
   const page = await evaluate(`JSON.stringify({
     header: document.querySelector("th.kotdiff-injected")?.textContent?.trim(),
     diffs: [...document.querySelectorAll("td.kotdiff-injected")].map((td) => td.textContent).join(" | "),
@@ -119,24 +139,40 @@ async function checkKotPage(extension: string, url: string): Promise<void> {
   );
 }
 
-// content script が注入のたびに保存したデータを、ダッシュボードが読んで描く
-async function checkDashboard(extension: string): Promise<void> {
-  process.stdout.write("\nダッシュボード:\n");
-  await browser("open", `chrome-extension://${extensionId(extension)}/dashboard.html`);
-  await browser("wait", "--text", "時間貯金");
-  const { body = "" } = await evaluate(`JSON.stringify({ body: document.body.innerText })`);
-  check("時間貯金", /時間貯金\n(?<v>\S+)/u.exec(body)?.groups?.v, "+0:00");
-  check("勤務日数", /(?<v>\d+日勤務済み \/ \d+日)/u.exec(body)?.groups?.v, "3日勤務済み / 4日");
+// 保存は 2 か所にある。content script の注入と、ダッシュボードボタンの押下 (#66 で片方だけ壊れた)。
+// ボタンを押すと、注入で保存したデータをボタンの保存が上書きするので、こちらはボタンの保存を見る
+async function checkDashboardFromButton(extension: string): Promise<void> {
+  process.stdout.write("\nダッシュボード (ボタンから保存):\n");
+  await browser("find", "text", "📊 ダッシュボード", "click");
+  // ボタンの処理は storage への書き込みを待ってからタブを開く。書き込みが終わるまで待つ
+  await browser("wait", "1000");
+  const dashboard = await readDashboard(extension);
+  check("時間貯金", /時間貯金\n(?<v>\S+)/u.exec(dashboard)?.groups?.v, "+0:00");
+  check(
+    "勤務日数",
+    /(?<v>\d+日勤務済み \/ \d+日)/u.exec(dashboard)?.groups?.v,
+    "3日勤務済み / 4日",
+  );
   // 日別の合計 (1:30) ではなく、フレックスの月次集計の基準外労働時間 (2:00) を使う
-  check("残業合計", /残業合計\n+(?<v>\S+)/u.exec(body)?.groups?.v, "2:00");
+  check("残業合計は基準外労働時間", overtimeOf(dashboard), "2:00");
+}
+
+// 基準外労働時間のセルが空なのは、まだ基準時間を超えていない月の途中。残業は 0 で、日別の合計ではない
+async function checkEmptyStatutoryOvertime(extension: string, url: string): Promise<void> {
+  process.stdout.write("\nダッシュボード (基準外労働時間のセルが空):\n");
+  await openKotPage(`${url}?statutory=empty`);
+  check("残業合計は 0", overtimeOf(await readDashboard(extension)), "0:00");
 }
 
 async function main(): Promise<void> {
   const extension = await prepareExtension();
   const fixture = await serveFixture();
   try {
-    await checkKotPage(extension, fixture.url);
-    await checkDashboard(extension);
+    // 拡張は起動のときにしか読み込めないので、最初の 1 回で渡す
+    await browser("--extension", extension, "open", "about:blank");
+    await checkKotPage(fixture.url);
+    await checkDashboardFromButton(extension);
+    await checkEmptyStatutoryOvertime(extension, fixture.url);
   } finally {
     await browser("close");
     fixture.close();

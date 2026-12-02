@@ -14,7 +14,8 @@
 
     <!--
       フレックスタイム集計 [残業時間詳細]。基準外労働時間 2.00 = 2 時間。
-      日別の 実績−所定 の合計 (1:30) とわざと違う値にして、残業がどちらから来たかを見分ける
+      日別の 実績−所定 の合計 (1:30) とわざと違う値にして、残業がどちらから来たかを見分ける。
+      ?statutory=empty で開くと run.mts がセルを空にして返す (まだ基準時間を超えていない月の途中)
     -->
     <div class="htBlock-normalTable specific-table">
       <table class="specific-table_1200">
@@ -29,7 +30,7 @@
           <tr>
             <td>144.00</td>
             <td>32.00</td>
-            <td>2.00</td>
+            <td id="statutory-overtime">2.00</td>
           </tr>
         </tbody>
       </table>
