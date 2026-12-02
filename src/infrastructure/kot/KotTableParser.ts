@@ -60,7 +60,3 @@ export function parseKotTable(tbody: HTMLTableSectionElement): RawTableRow[] {
 export function rawRowToDashboardRow(raw: RawTableRow): DashboardRow {
   return workDayToDashboardRow(rawRowToWorkDay(raw));
 }
-
-export function parseKotTableToDashboardRows(tbody: HTMLTableSectionElement): DashboardRow[] {
-  return parseKotTable(tbody).map((raw) => rawRowToDashboardRow(raw));
-}

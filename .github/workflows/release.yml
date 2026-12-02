@@ -6,7 +6,13 @@ on:
       - "v*"
 
 jobs:
+  # PR と同じチェックを並列に走らせる。release を needs で後ろに置けば足り、
+  # チェック同士をつなぐ理由はない
+  checks:
+    uses: ./.github/workflows/checks.yml
+
   release:
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -29,14 +35,6 @@ jobs:
             fi
           done
 
-      - name: Format check
-        run: pnpm run fmt:check
-      - name: Lint
-        run: pnpm run lint
-      - name: Type check
-        run: pnpm run typecheck
-      - name: Test
-        run: pnpm run test:run
       - name: Package
         run: |
           pnpm run package:chrome

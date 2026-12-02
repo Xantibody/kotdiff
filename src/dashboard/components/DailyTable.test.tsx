@@ -10,13 +10,13 @@ describe("DailyTable", () => {
     "renders the %s header column",
     (label) => {
       render(<DailyTable rows={[]} />);
-      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByText(label)).toBeInstanceOf(Element);
     },
   );
 
   test("renders the section heading", () => {
     render(<DailyTable rows={[]} />);
-    expect(screen.getByText("日別勤怠")).toBeInTheDocument();
+    expect(screen.getByText("日別勤怠")).toBeInstanceOf(Element);
   });
 
   test("renders a row for each entry", () => {
@@ -26,19 +26,19 @@ describe("DailyTable", () => {
       makeRow({ date: "03/03（水）" }),
     ];
     render(<DailyTable rows={rows} />);
-    expect(screen.getByText("03/01（月）")).toBeInTheDocument();
-    expect(screen.getByText("03/02（火）")).toBeInTheDocument();
-    expect(screen.getByText("03/03（水）")).toBeInTheDocument();
+    expect(screen.getByText("03/01（月）")).toBeInstanceOf(Element);
+    expect(screen.getByText("03/02（火）")).toBeInstanceOf(Element);
+    expect(screen.getByText("03/03（水）")).toBeInstanceOf(Element);
   });
 
   test("displays formatted actual hours", () => {
     render(<DailyTable rows={[makeRow({ actual: 8 })]} />);
-    expect(screen.getByText("8:00")).toBeInTheDocument();
+    expect(screen.getByText("8:00")).toBeInstanceOf(Element);
   });
 
   test("displays OFF for weekend rows with null actual", () => {
     render(<DailyTable rows={[makeUnworkedRow({ isWeekend: true, expected: 0 })]} />);
-    expect(screen.getByText("OFF")).toBeInTheDocument();
+    expect(screen.getByText("OFF")).toBeInstanceOf(Element);
   });
 
   test("displays dash for weekday rows with null actual and non-zero expected", () => {
@@ -64,33 +64,33 @@ describe("DailyTable", () => {
 
   test("displays attendance time range", () => {
     render(<DailyTable rows={[makeRow({ startTime: "09:00", endTime: "18:00" })]} />);
-    expect(screen.getByText("09:00 ~ 18:00")).toBeInTheDocument();
+    expect(screen.getByText("09:00 ~ 18:00")).toBeInstanceOf(Element);
   });
 
   test("displays expected break derived from actual hours on worked rows", () => {
     render(<DailyTable rows={[makeWorkedRow({ actual: 7, breakTime: 0.5 })]} />);
     // 実労働 7h → 労基法の必要休憩 45 分を想定として併記する
-    expect(screen.getByText("/ 想定 0:45")).toBeInTheDocument();
+    expect(screen.getByText("/ 想定 0:45")).toBeInstanceOf(Element);
   });
 
   test("displays 60min expected break for rows worked over 8h", () => {
     render(<DailyTable rows={[makeWorkedRow({ actual: 9, breakTime: 1 })]} />);
-    expect(screen.getByText("/ 想定 1:00")).toBeInTheDocument();
+    expect(screen.getByText("/ 想定 1:00")).toBeInstanceOf(Element);
   });
 
   test("displays 45min expected break for exactly 8h worked rows (境界は「超える」)", () => {
     render(<DailyTable rows={[makeWorkedRow({ actual: 8, breakTime: 1 })]} />);
-    expect(screen.getByText("/ 想定 0:45")).toBeInTheDocument();
+    expect(screen.getByText("/ 想定 0:45")).toBeInstanceOf(Element);
   });
 
   test("omits expected break on unworked rows", () => {
     render(<DailyTable rows={[makeUnworkedRow({ expected: 8 })]} />);
-    expect(screen.queryByText(/想定/u)).not.toBeInTheDocument();
+    expect(screen.queryByText(/想定/u)).toBeNull();
   });
 
   test("displays schedule badge when schedule is set", () => {
     render(<DailyTable rows={[makeRow({ schedule: "フレックス" })]} />);
-    expect(screen.getByText("フレックス")).toBeInTheDocument();
+    expect(screen.getByText("フレックス")).toBeInstanceOf(Element);
   });
 
   test("renders empty table body with no rows", () => {
@@ -105,7 +105,7 @@ describe("DailyTable", () => {
         rows={[makeUnworkedRow({ isPublicHoliday: true, date: "03/20（祝）", expected: 0 })]}
       />,
     );
-    expect(screen.getByText("03/20（祝）")).toBeInTheDocument();
+    expect(screen.getByText("03/20（祝）")).toBeInstanceOf(Element);
   });
 
   test("applies purple bg styling to public holiday row", () => {
@@ -114,21 +114,21 @@ describe("DailyTable", () => {
     );
     const tbody = container.querySelector("tbody");
     const row = tbody?.querySelector("tr");
-    expect(row).toHaveClass("bg-purple-50/40");
+    expect(row?.classList).toContain("bg-purple-50/40");
   });
 
   test("displays dash in actual column for public holiday row with zero expected", () => {
     render(<DailyTable rows={[makeUnworkedRow({ isPublicHoliday: true, expected: 0 })]} />);
     // Should NOT show "OFF" for public holidays
-    expect(screen.queryByText("OFF")).not.toBeInTheDocument();
+    expect(screen.queryByText("OFF")).toBeNull();
     const dashes = screen.getAllByText("-");
     expect(dashes.length).toBeGreaterThan(0);
   });
 
   test("displays actual hours for a worked public holiday", () => {
     render(<DailyTable rows={[makeWorkedRow({ isPublicHoliday: true, actual: 8 })]} />);
-    expect(screen.getByText("8:00")).toBeInTheDocument();
-    expect(screen.queryByText("OFF")).not.toBeInTheDocument();
+    expect(screen.getByText("8:00")).toBeInstanceOf(Element);
+    expect(screen.queryByText("OFF")).toBeNull();
   });
 
   test("public holiday on a weekend gets purple styling not blue", () => {
@@ -138,19 +138,19 @@ describe("DailyTable", () => {
       />,
     );
     const row = container.querySelector("tbody tr");
-    expect(row).toHaveClass("bg-purple-50/40");
-    expect(row).not.toHaveClass("bg-blue-50/40");
+    expect(row?.classList).toContain("bg-purple-50/40");
+    expect(row?.classList).not.toContain("bg-blue-50/40");
   });
 
   test("renders worked row with null start/end times without crashing", () => {
     const row = makeWorkedRow({ startTime: null, endTime: null });
     const { container } = render(<DailyTable rows={[row]} />);
     // Row is rendered without crashing
-    expect(screen.getByText("03/01（月）")).toBeInTheDocument();
+    expect(screen.getByText("03/01（月）")).toBeInstanceOf(Element);
     // Attendance time range is not shown when both times are null
-    expect(screen.queryByText(/~/u)).not.toBeInTheDocument();
+    expect(screen.queryByText(/~/u)).toBeNull();
     // actual hours are still shown
-    expect(screen.getByText("8:00")).toBeInTheDocument();
+    expect(screen.getByText("8:00")).toBeInstanceOf(Element);
     // Timeline bar cell is present but empty (no segments)
     const tbody = container.querySelector("tbody");
     expect(tbody?.children.length).toBe(1);

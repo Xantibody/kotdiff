@@ -84,7 +84,7 @@ export interface DashboardSummary {
   readonly dailyRows: readonly DailyRowSummary[];
 }
 
-export interface DailyRowBase {
+interface DailyRowBase {
   readonly date: string;
   readonly dayType: KotDayType;
   readonly isWeekend: boolean;

@@ -37,7 +37,6 @@ export default defineConfig({
     globals: true,
     // デフォルト除外(**/node_modules/** 等)を上書きせず追加する
     exclude: [...configDefaults.exclude, ".direnv/**", ".claude/**"],
-    setupFiles: ["./src/test-setup.ts"],
     // テストごとにモックの呼び出し記録を消す (各テストの beforeEach で vi.clearAllMocks しない)
     clearMocks: true,
   },
@@ -246,7 +245,6 @@ export default defineConfig({
           "**/*.test.ts",
           "**/*.test.tsx",
           "src/test-utils.ts",
-          "src/test-setup.ts",
           "src/dashboard/test-helpers.ts",
         ],
         rules: {
@@ -256,8 +254,6 @@ export default defineConfig({
           "jest/require-hook": "off",
           // Node 標準モジュール (fs 等) はテストでのみ使用する
           "import/no-nodejs-modules": "off",
-          // 副作用 import (テストセットアップ) を許容する
-          "import/no-unassigned-import": "off",
           // 空のモック関数を許容する
           "eslint/no-empty-function": "off",
           // typeof のランタイム検証を型レベル検証 (expectTypeOf) に置き換えると
@@ -268,6 +264,31 @@ export default defineConfig({
           // chrome API のスタブは意図的に緩い型で組み立てる
           "typescript/no-unsafe-assignment": "off",
           "typescript/no-unsafe-call": "off",
+        },
+      },
+      {
+        // e2e は拡張ではなく、ブラウザを外から動かす Node のスクリプト
+        files: ["e2e/**"],
+        rules: {
+          // ブラウザで動くコードに Node の標準モジュールを入れさせない規則で、Node で動くここには当てはまらない
+          "import/no-nodejs-modules": "off",
+          // unicorn/prefer-top-level-await と正反対の規則で、両方は守れない。このスクリプトは
+          // node で直に実行するだけで、require(esm) で読み込まれることがないので top-level await を取る
+          "node/no-top-level-await": "off",
+          // HTTP サーバーの応答は書き込むのが役割。src と同じく、書き換えが役割の型を除く
+          "typescript/prefer-readonly-parameter-types": [
+            "error",
+            {
+              treatMethodsAsReadonly: true,
+              allow: [
+                {
+                  from: "package",
+                  package: "@types/node",
+                  name: ["IncomingMessage", "ServerResponse"],
+                },
+              ],
+            },
+          ],
         },
       },
       {

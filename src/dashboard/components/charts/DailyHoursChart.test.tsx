@@ -9,19 +9,19 @@ vi.setConfig({ testTimeout: 5000 });
 describe("DailyHoursChart", () => {
   test("shows no-data message when rows is empty", () => {
     render(<DailyHoursChart rows={[]} />);
-    expect(screen.getByText("データがありません")).toBeInTheDocument();
+    expect(screen.getByText("データがありません")).toBeInstanceOf(Element);
   });
 
   test("shows no-data message when all rows are weekend or have null actual", () => {
     const rows: DailyRowSummary[] = [makeUnworkedRow(), makeWorkedRow({ isWeekend: true })];
     render(<DailyHoursChart rows={rows} />);
-    expect(screen.getByText("データがありません")).toBeInTheDocument();
+    expect(screen.getByText("データがありません")).toBeInstanceOf(Element);
   });
 
   test("renders SVG with aria-label when data is present", () => {
     const rows = [makeRow({ actual: 8, isWeekend: false })];
     render(<DailyHoursChart rows={rows} />);
-    expect(screen.getByRole("img", { name: "日別労働時間チャート" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "日別労働時間チャート" })).toBeInstanceOf(Element);
   });
 
   test("renders a rect for each working day", () => {
@@ -39,6 +39,6 @@ describe("DailyHoursChart", () => {
   test("renders the 8h reference label", () => {
     const rows = [makeRow({ actual: 8, isWeekend: false })];
     render(<DailyHoursChart rows={rows} />);
-    expect(screen.getByText("8h")).toBeInTheDocument();
+    expect(screen.getByText("8h")).toBeInstanceOf(Element);
   });
 });

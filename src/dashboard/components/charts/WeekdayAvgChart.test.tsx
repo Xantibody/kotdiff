@@ -9,19 +9,19 @@ vi.setConfig({ testTimeout: 5000 });
 describe("WeekdayAvgChart", () => {
   test("shows no-data message when rows is empty", () => {
     render(<WeekdayAvgChart rows={[]} />);
-    expect(screen.getByText("データがありません")).toBeInTheDocument();
+    expect(screen.getByText("データがありません")).toBeInstanceOf(Element);
   });
 
   test("shows no-data message when all rows are weekends or have null actual", () => {
     const rows: DailyRowSummary[] = [makeUnworkedRow(), makeWorkedRow({ isWeekend: true })];
     render(<WeekdayAvgChart rows={rows} />);
-    expect(screen.getByText("データがありません")).toBeInTheDocument();
+    expect(screen.getByText("データがありません")).toBeInstanceOf(Element);
   });
 
   test("renders SVG with aria-label when data is present", () => {
     const rows = [makeRow({ date: "03/01（月）", actual: 8, isWeekend: false })];
     render(<WeekdayAvgChart rows={rows} />);
-    expect(screen.getByRole("img", { name: "曜日別平均労働時間チャート" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "曜日別平均労働時間チャート" })).toBeInstanceOf(Element);
   });
 
   test("renders weekday labels for days with data", () => {
@@ -30,8 +30,8 @@ describe("WeekdayAvgChart", () => {
       makeRow({ date: "03/04（火）", actual: 7, isWeekend: false }),
     ];
     render(<WeekdayAvgChart rows={rows} />);
-    expect(screen.getByText("月")).toBeInTheDocument();
-    expect(screen.getByText("火")).toBeInTheDocument();
+    expect(screen.getByText("月")).toBeInstanceOf(Element);
+    expect(screen.getByText("火")).toBeInstanceOf(Element);
   });
 
   test("displays count label for each weekday", () => {
@@ -41,7 +41,7 @@ describe("WeekdayAvgChart", () => {
     ];
     render(<WeekdayAvgChart rows={rows} />);
     // Two Monday entries => (2日)
-    expect(screen.getByText("(2日)")).toBeInTheDocument();
+    expect(screen.getByText("(2日)")).toBeInstanceOf(Element);
   });
 
   test("renders chart bars for each represented weekday", () => {
@@ -57,7 +57,7 @@ describe("WeekdayAvgChart", () => {
   test("shows the grand average reference label", () => {
     const rows = [makeRow({ date: "03/03（月）", actual: 8, isWeekend: false })];
     render(<WeekdayAvgChart rows={rows} />);
-    expect(screen.getByText("avg")).toBeInTheDocument();
+    expect(screen.getByText("avg")).toBeInstanceOf(Element);
   });
 
   test("all bars fit within the viewBox when leading weekdays have no data", () => {

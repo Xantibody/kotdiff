@@ -51,21 +51,21 @@ function makeSummary(overrides: Partial<DashboardSummary> = {}): DashboardSummar
 describe("ChartPanel", () => {
   test("renders the chart panel card heading", () => {
     render(<ChartPanel summary={makeSummary()} />);
-    expect(screen.getByText("チャート")).toBeInTheDocument();
+    expect(screen.getByText("チャート")).toBeInstanceOf(Element);
   });
 
   test.each(["累積差分", "日別労働時間", "曜日別平均", "出退勤レンジ", "残業ゲージ", "休暇残日数"])(
     "renders the %s chart type button",
     (label) => {
       render(<ChartPanel summary={makeSummary()} />);
-      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByText(label)).toBeInstanceOf(Element);
     },
   );
 
   test("shows cumulative diff chart by default", () => {
     render(<ChartPanel summary={makeSummary()} />);
     // Default active is cumulative-diff; look for the SVG with its aria-label
-    expect(screen.getByRole("img", { name: "累積差分チャート" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "累積差分チャート" })).toBeInstanceOf(Element);
   });
 
   test("switches to daily hours chart when button clicked", async () => {
@@ -75,7 +75,7 @@ describe("ChartPanel", () => {
 
     await user.click(screen.getByText("日別労働時間"));
 
-    expect(screen.getByRole("img", { name: "日別労働時間チャート" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "日別労働時間チャート" })).toBeInstanceOf(Element);
   });
 
   test("switches to overtime gauge when button clicked", async () => {
@@ -101,7 +101,7 @@ describe("ChartPanel", () => {
 
     await user.click(screen.getByText("休暇残日数"));
 
-    expect(screen.getByRole("img", { name: "休暇残日数チャート" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "休暇残日数チャート" })).toBeInstanceOf(Element);
   });
 
   test("switches to weekday avg chart when button clicked", async () => {
@@ -112,7 +112,7 @@ describe("ChartPanel", () => {
     await user.click(screen.getByText("曜日別平均"));
 
     // With only one row with date "03/01（月）", weekday avg chart should either render or show no-data
-    expect(screen.getByText("曜日別平均")).toBeInTheDocument();
+    expect(screen.getByText("曜日別平均")).toBeInstanceOf(Element);
   });
 
   test("switches to work range chart when button clicked", async () => {
@@ -122,6 +122,6 @@ describe("ChartPanel", () => {
 
     await user.click(screen.getByText("出退勤レンジ"));
 
-    expect(screen.getByRole("img", { name: "出退勤レンジチャート" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "出退勤レンジチャート" })).toBeInstanceOf(Element);
   });
 });

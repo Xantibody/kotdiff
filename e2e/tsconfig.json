@@ -1,0 +1,15 @@
+{
+  // e2e は拡張ではなく Node で動くスクリプト。DOM の型は使わず、top-level await を書く
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": ".",
+    "noEmit": true,
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "jsx": "preserve"
+  },
+  "include": ["."]
+}

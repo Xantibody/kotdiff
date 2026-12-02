@@ -9,7 +9,7 @@ vi.setConfig({ testTimeout: 5000 });
 describe("WorkRangeChart", () => {
   test("shows no-data message when rows is empty", () => {
     render(<WorkRangeChart rows={[]} />);
-    expect(screen.getByText("データがありません")).toBeInTheDocument();
+    expect(screen.getByText("データがありません")).toBeInstanceOf(Element);
   });
 
   test("shows no-data message when all rows have null start/end times", () => {
@@ -18,19 +18,19 @@ describe("WorkRangeChart", () => {
       makeWorkedRow({ startTime: null, endTime: null }),
     ];
     render(<WorkRangeChart rows={rows} />);
-    expect(screen.getByText("データがありません")).toBeInTheDocument();
+    expect(screen.getByText("データがありません")).toBeInstanceOf(Element);
   });
 
   test("renders SVG with aria-label when data is present", () => {
     render(<WorkRangeChart rows={[makeRow()]} />);
-    expect(screen.getByRole("img", { name: "出退勤レンジチャート" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "出退勤レンジチャート" })).toBeInstanceOf(Element);
   });
 
   test("renders Y-axis time labels", () => {
     render(<WorkRangeChart rows={[makeRow()]} />);
-    expect(screen.getByText("9:00")).toBeInTheDocument();
-    expect(screen.getByText("12:00")).toBeInTheDocument();
-    expect(screen.getByText("18:00")).toBeInTheDocument();
+    expect(screen.getByText("9:00")).toBeInstanceOf(Element);
+    expect(screen.getByText("12:00")).toBeInstanceOf(Element);
+    expect(screen.getByText("18:00")).toBeInstanceOf(Element);
   });
 
   test("renders rect elements for work range bars", () => {

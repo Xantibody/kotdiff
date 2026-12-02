@@ -38,7 +38,7 @@ export function getCellText(row: Element, sortIndex: KotSortIndex): string {
 }
 
 // KOT がエラー勤務（打刻忘れ等）としてマークした行か
-export function isErrorWorkRow(row: Element): boolean {
+function isErrorWorkRow(row: Element): boolean {
   return row.querySelector(`.${UNCOMPLETE_CLASS}`) !== null;
 }
 
