@@ -3,17 +3,19 @@ import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort
 import { accumulateRows } from "../domain/aggregates/WorkMonth";
 import type { AccumulateResult, RowInput } from "../domain/aggregates/WorkMonth";
 import { buildBannerLines, buildErrorWorkNotice } from "./BannerInfo";
-import type { BannerData, ErrorWorkDay } from "./BannerInfo";
-import { detectTimeRecordErrors } from "../domain/services/TimeRecordErrorDetector";
+import type { BannerData } from "./BannerInfo";
+import {
+  collectErrorWork,
+  crossMidnightDataOf,
+  findCrossMidnightRow,
+  TIMECARD_TABLE_SELECTOR,
+} from "./TimecardErrors";
+import type { CrossMidnightRow } from "./TimecardErrors";
 import {
   getCellValue,
   isWorkingDay,
-  isErrorWorkRow,
-  readDayTimeRecords,
   getCellText,
   detectSameDayInProgressRow,
-  detectCrossMidnightInProgressRow,
-  findLastClockInRow,
   getCell,
   addColumnTooltips,
 } from "../infrastructure/kot/KotDomHelpers";
@@ -54,8 +56,6 @@ export interface ContentScriptServiceInstance {
   run: () => void;
 }
 
-const TABLE_SELECTOR = ".htBlock-adjastableTableF_inner > table";
-
 interface InProgressCellResult {
   readonly td: HTMLTableCellElement;
   readonly inProgress: NonNullable<RowInput["inProgress"]>;
@@ -80,40 +80,6 @@ function buildBannerData(
     currentOvertime: statutoryOvertime ?? acc.overtimeDiff,
     clockOutTarget,
   };
-}
-
-interface CrossMidnightRow {
-  readonly row: Element;
-  readonly data: InProgressRowData;
-}
-
-// 日跨ぎ勤務中とみなすのは最後に出勤打刻がある行のみ。後続の行（当日行）に
-// 出勤打刻があれば前日行は退勤打刻忘れエラーであり、勤務継続中ではない。
-function findCrossMidnightRow(rows: Iterable<Element>, now: Date): CrossMidnightRow | null {
-  const row = findLastClockInRow(rows);
-  const data = row === null ? null : detectCrossMidnightInProgressRow(row, now);
-  return row === null || data === null ? null : { row, data };
-}
-
-function crossMidnightDataOf(
-  ongoing: CrossMidnightRow | null,
-  row: Element,
-): InProgressRowData | null {
-  return ongoing?.row === row ? ongoing.data : null;
-}
-
-// 日跨ぎ勤務中を除くエラー勤務は時間貯金に入らないので、日付と打刻の誤りを警告に使う (issue #45, #52)。
-// どの行がエラーかは KOT の判定に従い、打刻の並びはその理由の説明に使う
-function collectErrorWork(
-  rows: Iterable<Element>,
-  ongoing: CrossMidnightRow | null,
-): ErrorWorkDay[] {
-  return [...rows]
-    .filter((row) => row !== ongoing?.row && isErrorWorkRow(row))
-    .map((row) => ({
-      date: getCellText(row, "WORK_DAY"),
-      errors: detectTimeRecordErrors(readDayTimeRecords(row)),
-    }));
 }
 
 function renderErrorWork(
@@ -171,11 +137,11 @@ export function createContentScriptService(
   function isAlreadyInjected(): boolean {
     // テーブル外の残骸(バナー等)で誤判定しないよう、対象テーブル内の
     // 差分ヘッダの有無だけを見る (issue #20)
-    return dom.querySelector(`${TABLE_SELECTOR} th.${KOTDIFF_MARKER_CLASS}`) !== null;
+    return dom.querySelector(`${TIMECARD_TABLE_SELECTOR} th.${KOTDIFF_MARKER_CLASS}`) !== null;
   }
 
   function inject(reinject: () => void): void {
-    const table = dom.querySelector(TABLE_SELECTOR);
+    const table = dom.querySelector(TIMECARD_TABLE_SELECTOR);
     if (!(table instanceof HTMLTableElement)) {
       console.debug("[kotdiff] table not found");
       return;
@@ -311,7 +277,7 @@ export function createContentScriptService(
     }
     injecting = true;
 
-    if (dom.querySelector(TABLE_SELECTOR)) {
+    if (dom.querySelector(TIMECARD_TABLE_SELECTOR)) {
       inject(run);
       injecting = false;
       return;
@@ -319,7 +285,7 @@ export function createContentScriptService(
 
     console.debug("[kotdiff] waiting for table");
     dom.waitForElement(
-      TABLE_SELECTOR,
+      TIMECARD_TABLE_SELECTOR,
       () => {
         inject(run);
         injecting = false;
