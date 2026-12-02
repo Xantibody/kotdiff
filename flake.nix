@@ -21,8 +21,22 @@
       system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
+
+        # チェックに要るツール。devShell と CI はこの 1 つの一覧を読む。
+        # ワークフローに名前を書き写すと、片方にだけ足して他方で落ちる
+        toolchain = pkgs.buildEnv {
+          name = "kotdiff-toolchain";
+          paths = with pkgs; [
+            # lint・fmt・型チェック・テスト・ビルドは npm の vite-plus が持つ
+            nodejs_22
+            pnpm
+            typos
+          ];
+        };
       in
       {
+        packages.toolchain = toolchain;
+
         packages.default = pkgs.stdenv.mkDerivation {
           name = "kotdiff-firefox-xpi";
 
@@ -44,10 +58,10 @@
         };
 
         devShells.default = pkgs.mkShell {
-          packages = with pkgs; [
-            # lint・fmt・型チェック・テスト・ビルドは npm の vite-plus が持つ
-            nodejs_22
-            pnpm
+          packages = [
+            toolchain
+            # 画面を手で見るときと pnpm e2e で使う。CI は使わないので toolchain に入れない
+            pkgs.agent-browser
           ];
         };
       }
