@@ -5,6 +5,5 @@ export interface ActionBadge {
 }
 
 export interface ActionPort {
-  readonly onClicked: (handler: (tabId: number) => void) => void;
   readonly setBadge: (badge: ActionBadge) => Promise<void>;
 }

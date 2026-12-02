@@ -7,7 +7,6 @@ import { chromeTabsAdapter } from "./infrastructure/chrome/adapters/ChromeTabsAd
 import { chromeMessagingAdapter } from "./infrastructure/chrome/adapters/ChromeMessagingAdapter";
 import { chromeContextMenusAdapter } from "./infrastructure/chrome/adapters/ChromeContextMenusAdapter";
 import { chromeAlarmsAdapter } from "./infrastructure/chrome/adapters/ChromeAlarmsAdapter";
-import { chromePermissionsAdapter } from "./infrastructure/chrome/adapters/ChromePermissionsAdapter";
 import { chromeErrorCheckStorageAdapter } from "./infrastructure/chrome/adapters/ChromeErrorCheckStorageAdapter";
 import { chromeOffscreenTimecardAdapter } from "./infrastructure/chrome/adapters/ChromeOffscreenTimecardAdapter";
 import type { TimecardCheckPort } from "./infrastructure/chrome/ports/TimecardCheckPort";
@@ -15,7 +14,6 @@ import { fetchKotPage } from "./infrastructure/kot/KotTimecardFetcher";
 
 const service = createBackgroundService(
   chromeStorageAdapter,
-  chromeActionAdapter,
   chromeTabsAdapter,
   chromeMessagingAdapter,
   chromeContextMenusAdapter,
@@ -31,8 +29,6 @@ const timecard: TimecardCheckPort =
 const errorCheck = createErrorCheckService({
   storage: chromeErrorCheckStorageAdapter,
   alarms: chromeAlarmsAdapter,
-  permissions: chromePermissionsAdapter,
-  contextMenus: chromeContextMenusAdapter,
   action: chromeActionAdapter,
   messaging: chromeMessagingAdapter,
   timecard,
@@ -44,7 +40,6 @@ errorCheck.init();
 
 chrome.runtime.onInstalled.addListener(() => {
   service.onInstalled();
-  errorCheck.onInstalled().catch(console.error);
 });
 
 chrome.runtime.onStartup.addListener(() => {

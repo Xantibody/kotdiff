@@ -5,3 +5,5 @@ export const TIMECARD_PORT_NAME = "kotdiff-timecard";
 
 export const KOT_URL = "https://s2.ta.kingoftime.jp/admin";
 export const KOT_URL_PATTERN = "*://*.kingoftime.jp/*";
+// The optional host permission the 15-minute check fetches the timecard with
+export const KOT_ORIGINS: readonly string[] = ["https://*.kingoftime.jp/*"];

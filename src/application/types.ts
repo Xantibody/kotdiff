@@ -49,3 +49,21 @@ export function isCheckTimecardRequest(msg: unknown): msg is CheckTimecardReques
     typeof msg.now === "string"
   );
 }
+
+// Sent by the popup when the user flips the 15-minute check. The popup has already been
+// given KOT access when it turns the check on
+export interface ErrorCheckSwitchMessage {
+  readonly type: "kotdiff-error-check-switch";
+  readonly enabled: boolean;
+}
+
+export function isErrorCheckSwitchMessage(msg: unknown): msg is ErrorCheckSwitchMessage {
+  if (typeof msg !== "object" || msg === null || !("type" in msg)) {
+    return false;
+  }
+  return (
+    msg.type === "kotdiff-error-check-switch" &&
+    "enabled" in msg &&
+    typeof msg.enabled === "boolean"
+  );
+}
