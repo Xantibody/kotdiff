@@ -18,7 +18,11 @@ const FIXTURE_MATCH = "http://127.0.0.1/*";
 
 interface Manifest {
   readonly content_scripts: readonly { readonly matches: string[] }[];
+  host_permissions?: string[];
 }
+
+// What KOT answers once the session has expired: a page without the timecard
+const LOGIN_PAGE = "<!doctype html><title>ログイン</title><form></form>";
 
 type Report = Readonly<Record<string, string>>;
 
@@ -61,6 +65,8 @@ async function prepareExtension(): Promise<string> {
   for (const script of manifest.content_scripts) {
     script.matches.push(FIXTURE_MATCH);
   }
+  // The background check fetches the fixture as it would fetch KOT, which needs the host permission
+  manifest.host_permissions = [FIXTURE_MATCH];
   await writeFile(manifestPath, JSON.stringify(manifest));
   return dir;
 }
@@ -96,6 +102,10 @@ async function serveFixture(): Promise<Fixture> {
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     const query = new URL(req.url ?? "/", "http://127.0.0.1").searchParams;
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    if (query.get("page") === "login") {
+      res.end(LOGIN_PAGE);
+      return;
+    }
     res.end(query.get("statutory") === "empty" ? emptied : html);
   });
   await new Promise<void>((resolve) => {
@@ -195,6 +205,33 @@ async function checkEmptyStatutoryOvertime(extension: string, url: string): Prom
   check("残業合計は 0", overtimeOf(await readDashboard(extension)), "0:00");
 }
 
+// Points the saved timecard URL at the fixture, fires the 15-minute alarm at once, and waits
+// for the badge. Runs on an extension page, which can reach the alarms and the badge
+async function badgeAfterCheck(timecardUrl: string, expected: string): Promise<string | undefined> {
+  const { badge } = await evaluate(`(async () => {
+    await chrome.storage.local.set({
+      kotdiff_error_check: { enabled: true, timecardUrl: ${JSON.stringify(timecardUrl)} },
+    });
+    await chrome.alarms.create("kotdiff-error-check", { when: Date.now() });
+    const deadline = Date.now() + 10000;
+    let badge = await chrome.action.getBadgeText({});
+    while (badge !== ${JSON.stringify(expected)} && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      badge = await chrome.action.getBadgeText({});
+    }
+    return JSON.stringify({ badge });
+  })()`);
+  return badge;
+}
+
+// Chrome reads the fetched timecard in the offscreen document; this runs that whole path
+async function checkBackgroundCheck(extension: string, url: string): Promise<void> {
+  process.stdout.write("\n裏で取ったタイムカード (アイコンのバッジ):\n");
+  await browser("open", `chrome-extension://${extensionId(extension)}/dashboard.html`);
+  check("エラー勤務の日数", await badgeAfterCheck(url, "1"), "1");
+  check("ログインが切れていたら ?", await badgeAfterCheck(`${url}?page=login`, "?"), "?");
+}
+
 async function main(): Promise<void> {
   const extension = await prepareExtension();
   const fixture = await serveFixture();
@@ -204,6 +241,7 @@ async function main(): Promise<void> {
     await checkKotPage(fixture.url);
     await checkDashboardFromButton(extension);
     await checkEmptyStatutoryOvertime(extension, fixture.url);
+    await checkBackgroundCheck(extension, fixture.url);
   } finally {
     await browser("close");
     fixture.close();

@@ -4,7 +4,7 @@
   // 拡張は外から呼ばれるだけなので、manifest と vite.config.ts の environments が
   // 指すスクリプトが入口になる。そこから辿れないものは本当に使われていない。
   // e2e/run.mts は package.json の e2e スクリプトから入口と分かる
-  "entry": ["src/content.ts", "src/background.ts", "src/dashboard/index.tsx"],
+  "entry": ["src/content.ts", "src/background.ts", "src/offscreen.ts", "src/dashboard/index.tsx"],
   "project": ["src/**/*.{ts,tsx,css}", "e2e/**/*.mts"],
 
   // flake.nix が入れるツール。package.json には現れない

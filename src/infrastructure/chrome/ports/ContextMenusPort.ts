@@ -13,5 +13,6 @@ export interface ContextMenuInfo {
 
 export interface ContextMenusPort {
   readonly create: (props: ContextMenuCreateProps) => void;
+  readonly setChecked: (id: string, checked: boolean) => Promise<void>;
   readonly onClicked: (handler: (info: ContextMenuInfo, tabId?: number) => void) => void;
 }

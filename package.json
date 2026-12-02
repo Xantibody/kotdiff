@@ -3,7 +3,7 @@
   "version": "1.9.0",
   "private": true,
   "scripts": {
-    "build:assets:chrome": "cp manifest.chrome.json dist/manifest.json && cp -r icons dist/ && cp src/dashboard/dashboard.html dist/",
+    "build:assets:chrome": "cp manifest.chrome.json dist/manifest.json && cp -r icons dist/ && cp src/dashboard/dashboard.html src/offscreen.html dist/",
     "build:assets:firefox": "cp manifest.firefox.json dist/manifest.json && cp -r icons dist/ && cp src/dashboard/dashboard.html dist/",
     "build:common": "vp build",
     "build:chrome": "pnpm run build:common && pnpm run build:assets:chrome",
