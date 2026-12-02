@@ -12,6 +12,7 @@ interface FakeOptions {
   readonly granted?: boolean;
   readonly entries?: readonly ErrorCheckLogEntry[];
   readonly errorWork?: readonly string[];
+  readonly timecardUrl?: string;
 }
 
 function fakes(options: FakeOptions = {}): PopupDeps {
@@ -19,7 +20,7 @@ function fakes(options: FakeOptions = {}): PopupDeps {
     storage: {
       getErrorCheck: vi.fn<PopupDeps["storage"]["getErrorCheck"]>().mockResolvedValue({
         enabled: options.enabled ?? false,
-        timecardUrl: null,
+        timecardUrl: options.timecardUrl ?? null,
         errorWork: options.errorWork ?? [],
       }),
     },
@@ -114,6 +115,25 @@ describe("Popup", () => {
     await userEvent.click(screen.getByRole("button", { name: "デバッグ" }));
     expect(deps.tabs.openTab).toHaveBeenCalledWith("chrome-extension://id/debug.html");
     expect(deps.close).toHaveBeenCalledTimes(1);
+  });
+
+  test("opens the timecard the user last opened on KOT", async () => {
+    expect.hasAssertions();
+    const url =
+      "https://s2.ta.kingoftime.jp/admin/abc123?page_id=/working/monthly_individual_working_list";
+    const deps = fakes({ timecardUrl: url });
+    render(<Popup deps={deps} />);
+    await userEvent.click(await screen.findByRole("button", { name: "KOT のタイムカードを開く" }));
+    expect(deps.tabs.openTab).toHaveBeenCalledWith(url);
+    expect(deps.close).toHaveBeenCalledTimes(1);
+  });
+
+  // KOT's server differs by contract (s2, s3, ...), so there is no address to fall back on
+  test("has no KOT button before any timecard was opened", async () => {
+    expect.hasAssertions();
+    render(<Popup deps={fakes()} />);
+    await errorCheckSwitch();
+    expect(screen.queryByRole("button", { name: "KOT のタイムカードを開く" })).toBeNull();
   });
 
   test("says when the last check ran", async () => {

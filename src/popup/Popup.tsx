@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
-import { LayoutDashboard, SquareTerminal } from "lucide-react";
+import { CalendarClock, LayoutDashboard, SquareTerminal } from "lucide-react";
 import type { ErrorCheckSwitchMessage, KotdiffMessage } from "../application/types";
 import { KOT_ORIGINS } from "../infrastructure/chrome/constants";
 import type {
@@ -61,6 +61,7 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [last, setLast] = useState<ErrorCheckLogEntry | undefined>(undefined);
   const [errorWork, setErrorWork] = useState<readonly string[]>([]);
+  const [timecardUrl, setTimecardUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const load = async (): Promise<void> => {
@@ -70,6 +71,7 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
       ]);
       setEnabled(settings.enabled);
       setErrorWork(settings.errorWork);
+      setTimecardUrl(settings.timecardUrl);
       setLast(entries.at(-1));
     };
     void load();
@@ -103,6 +105,13 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
     } catch (error) {
       console.error("[kotdiff] could not open the dashboard", error);
     }
+    deps.close();
+  };
+
+  // Opens the URL saved from the timecard the user last opened. Once the session has
+  // expired KOT shows its login page there, on the user's own server
+  const openTimecard = async (url: string): Promise<void> => {
+    await deps.tabs.openTab(url);
     deps.close();
   };
 
@@ -145,6 +154,20 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
       </section>
       {errorWork.length > 0 && <ErrorWorkList days={errorWork} />}
       <footer className="border-t border-gray-100 p-2">
+        {timecardUrl !== null && (
+          <button
+            type="button"
+            onClick={() => {
+              openTimecard(timecardUrl).catch(console.error);
+            }}
+            className={footerButton}
+          >
+            <span className="text-gray-500">
+              <CalendarClock size={16} aria-hidden="true" />
+            </span>
+            KOT のタイムカードを開く
+          </button>
+        )}
         <button
           type="button"
           onClick={() => {
