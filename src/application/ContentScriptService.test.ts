@@ -76,11 +76,19 @@ function createMockMessaging(): MessagingPort {
   };
 }
 
+// Today's date as KOT writes it (JST), so a default row belongs to this month's timecard
+function jstTodayText(): string {
+  const jst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const mm = String(jst.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(jst.getUTCDate()).padStart(2, "0");
+  return `${mm}/${dd}`;
+}
+
 function createKotRow(cellOverrides: Readonly<Record<string, string>> = {}): HTMLTableRowElement {
   const tr = document.createElement("tr");
 
   const defaultCells: readonly (readonly [string, string])[] = [
-    ["WORK_DAY", "03/04"],
+    ["WORK_DAY", jstTodayText()],
     ["WORK_DAY_TYPE", "平日"],
     ["SCHEDULE", ""],
     ["FIXED_WORK_MINUTE", "8.00"],
@@ -478,6 +486,48 @@ describe("ContentScriptService", () => {
         expect(messaging.sendMessage).not.toHaveBeenCalledWith(
           expect.objectContaining({ type: "kotdiff-timecard-viewed" }),
         );
+      });
+    });
+
+    // The dashboard keeps one month. Saving another month's timecard would replace this month's
+    describe("which month is saved for the dashboard", () => {
+      test("saves this month's timecard", () => {
+        const { storage, messaging } = setup();
+        mountKotTable();
+
+        createContentScriptService(storage, messaging, createMockTimer()).run();
+
+        expect(storage.setDashboardData).toHaveBeenCalledTimes(1);
+      });
+
+      test("does not save a timecard of another month", () => {
+        const { storage, messaging } = setup();
+        useFakeTimers(new Date("2026-08-03T01:00:00Z"));
+        mountKotTable(createKotTable({ WORK_DAY: "07/01（水）" }));
+
+        createContentScriptService(storage, messaging, createMockTimer()).run();
+
+        expect(storage.setDashboardData).not.toHaveBeenCalled();
+        // The diff column is still added; only the save is skipped
+        expect(document.querySelector("th.kotdiff-injected")).not.toBeNull();
+      });
+    });
+
+    // KOT lets the company choose the columns. Without these two the numbers would all be
+    // wrong (every day unworked), so the banner says what is missing instead
+    describe("a table without the columns the diff needs", () => {
+      test("names the missing column and shows no numbers", () => {
+        const { storage, messaging } = setup();
+        const table = createKotTable();
+        table.querySelector('td[data-ht-sort-index="ALL_WORK_MINUTE"]')?.remove();
+        mountKotTable(table);
+
+        createContentScriptService(storage, messaging, createMockTimer()).run();
+
+        expect(bannerText()).toBe(
+          "⚠ KotDiff: 勤怠の表に「労働合計」の列が無いので、差分を計算できません。KOT の表示項目を確かめてください",
+        );
+        expect(storage.setDashboardData).not.toHaveBeenCalled();
       });
     });
 

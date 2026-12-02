@@ -80,6 +80,19 @@ export function buildErrorWorkNotice(days: readonly ErrorWorkDay[]): ErrorWorkNo
   };
 }
 
+// Shown instead of the numbers when the table lacks a column the diff needs. Numbers from such
+// a table would all be wrong (every day unworked), so none are shown
+export function buildMissingColumnsLine(labels: readonly string[]): BannerLine {
+  const names = labels.map((label) => `「${label}」`).join("");
+  return [
+    {
+      text: `⚠ KotDiff: 勤怠の表に${names}の列が無いので、差分を計算できません。KOT の表示項目を確かめてください`,
+      bold: true,
+      color: "red",
+    },
+  ];
+}
+
 export function buildBannerLines(data: BannerData): BannerLine[] {
   const lines: BannerLine[] = [];
 

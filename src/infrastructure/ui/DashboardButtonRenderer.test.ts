@@ -63,13 +63,13 @@ function createKotTableWithRows(
 describe("createDashboardButton", () => {
   test("returns a button element", () => {
     const table = createKotTable();
-    const btn = createDashboardButton(table, createMockStorage(), createMockMessaging());
+    const btn = createDashboardButton(table, createMockStorage(), createMockMessaging(), true);
     expect(btn.tagName).toBe("BUTTON");
   });
 
   test("button has dashboard label text", () => {
     const table = createKotTable();
-    const btn = createDashboardButton(table, createMockStorage(), createMockMessaging());
+    const btn = createDashboardButton(table, createMockStorage(), createMockMessaging(), true);
     expect(btn.textContent).toContain("ダッシュボード");
   });
 
@@ -78,7 +78,7 @@ describe("createDashboardButton", () => {
     const table = createKotTable();
     const storage = createMockStorage();
     const messaging = createMockMessaging();
-    const btn = createDashboardButton(table, storage, messaging);
+    const btn = createDashboardButton(table, storage, messaging, true);
 
     btn.click();
     // Allow async handlers to settle
@@ -86,6 +86,21 @@ describe("createDashboardButton", () => {
     await Promise.resolve();
 
     expect(storage.setDashboardData).toHaveBeenCalledTimes(1);
+    expect(messaging.sendMessage).toHaveBeenCalledWith({ type: "kotdiff-open-dashboard" });
+  });
+
+  // Another month's timecard must not replace this month's dashboard data
+  test("on another month's timecard, clicking only opens the dashboard", async () => {
+    expect.hasAssertions();
+    const storage = createMockStorage();
+    const messaging = createMockMessaging();
+    const btn = createDashboardButton(createKotTable(), storage, messaging, false);
+
+    btn.click();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(storage.setDashboardData).not.toHaveBeenCalled();
     expect(messaging.sendMessage).toHaveBeenCalledWith({ type: "kotdiff-open-dashboard" });
   });
 
@@ -97,7 +112,7 @@ describe("createDashboardButton", () => {
     ]);
     const storage = createMockStorage();
     const messaging = createMockMessaging();
-    const btn = createDashboardButton(table, storage, messaging);
+    const btn = createDashboardButton(table, storage, messaging, true);
 
     btn.click();
     await Promise.resolve();
@@ -118,7 +133,7 @@ describe("createDashboardButton", () => {
       </table>
     `;
     const storage = createMockStorage();
-    const btn = createDashboardButton(createKotTable(), storage, createMockMessaging());
+    const btn = createDashboardButton(createKotTable(), storage, createMockMessaging(), true);
 
     btn.click();
     await Promise.resolve();
@@ -135,7 +150,7 @@ describe("injectDashboardButton", () => {
     const table = createKotTable();
     // No banner in DOM
     expect(() => {
-      injectDashboardButton(table, createMockStorage(), createMockMessaging());
+      injectDashboardButton(table, createMockStorage(), createMockMessaging(), true);
     }).not.toThrow();
   });
 
@@ -146,7 +161,7 @@ describe("injectDashboardButton", () => {
     document.body.append(banner);
 
     const table = createKotTable();
-    injectDashboardButton(table, createMockStorage(), createMockMessaging());
+    injectDashboardButton(table, createMockStorage(), createMockMessaging(), true);
 
     const btn = banner.querySelector("button");
     expect(btn).not.toBeNull();
