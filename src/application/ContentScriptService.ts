@@ -1,8 +1,9 @@
 import type { StoragePort } from "../infrastructure/chrome/ports/StoragePort";
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
 import { accumulateRows } from "../domain/aggregates/WorkMonth";
-import type { AccumulateResult, RowInput } from "../domain/aggregates/WorkMonth";
+import type { RowInput } from "../domain/aggregates/WorkMonth";
 import {
+  buildBannerData,
   buildBannerLines,
   buildErrorWorkNotice,
   buildMissingColumnsLine,
@@ -64,26 +65,6 @@ interface InProgressCellResult {
   readonly td: HTMLTableCellElement;
   readonly inProgress: NonNullable<RowInput["inProgress"]>;
   readonly clockOutTarget: NonNullable<BannerData["clockOutTarget"]>;
-}
-
-// 月次集計からバナー表示用の値を組み立てる
-function buildBannerData(
-  acc: AccumulateResult,
-  statutoryOvertime: number | null,
-  clockOutTarget: Exclude<BannerData["clockOutTarget"], undefined>,
-): BannerData {
-  const { remainingRequired } = acc;
-  const avgPerDay = acc.remainingDays > 0 ? remainingRequired / acc.remainingDays : 0;
-  return {
-    remainingDays: acc.remainingDays,
-    remainingRequired,
-    avgPerDay,
-    cumulativeDiff: acc.cumulativeDiff,
-    // フレックスでは日次の 実績−所定 は残業ではないため、月次集計の
-    // 基準外労働時間があれば残業警告もそちらを使う (issue #44)
-    currentOvertime: statutoryOvertime ?? acc.overtimeDiff,
-    clockOutTarget,
-  };
 }
 
 function renderErrorWork(banner: HTMLElement, errorWork: readonly ErrorWorkDay[]): void {
