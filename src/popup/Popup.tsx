@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import { CalendarClock, LayoutDashboard, SquareTerminal } from "lucide-react";
+import { buildBannerLines } from "../application/BannerInfo";
+import type { BannerLine } from "../application/BannerInfo";
+import { buildPopupBannerData } from "../application/PopupInfo";
 import type { ErrorCheckSwitchMessage, KotdiffMessage } from "../application/types";
 import { KOT_ORIGINS } from "../infrastructure/chrome/constants";
 import type {
@@ -11,6 +14,7 @@ import type { ErrorCheckStoragePort } from "../infrastructure/chrome/ports/Error
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
 import type { PermissionsPort } from "../infrastructure/chrome/ports/PermissionsPort";
 import type { TabsPort } from "../infrastructure/chrome/ports/TabsPort";
+import type { DashboardData } from "../types";
 import { Switch } from "./Switch";
 
 export interface PopupDeps {
@@ -19,6 +23,12 @@ export interface PopupDeps {
   readonly permissions: Pick<PermissionsPort, "requestOrigins">;
   readonly messaging: Pick<MessagingPort, "sendMessage" | "getExtensionUrl">;
   readonly tabs: Pick<TabsPort, "openTab">;
+  // The month the KOT page or the 15-minute check saved last
+  readonly month: {
+    readonly read: () => Promise<DashboardData | null>;
+    readonly onChanged: (handler: (data: DashboardData) => void) => () => void;
+  };
+  readonly now: () => Date;
   readonly close: () => void;
 }
 
@@ -39,6 +49,63 @@ function LastEntry({ entry }: { readonly entry: ErrorCheckLogEntry }): ReactElem
     );
   }
   return <p className="mt-1 text-xs text-gray-500">最終確認 {time}</p>;
+}
+
+const SEGMENT_COLOR: Readonly<Record<string, string>> = {
+  red: "text-red-600",
+  green: "text-green-600",
+  orange: "text-orange-600",
+};
+
+function Line({ line }: { readonly line: BannerLine }): ReactElement {
+  return (
+    <p>
+      {line.map((segment) => (
+        <span
+          key={segment.text}
+          className={[
+            segment.bold === true ? "font-semibold" : "",
+            segment.color === undefined ? "" : (SEGMENT_COLOR[segment.color] ?? ""),
+          ].join(" ")}
+        >
+          {segment.text}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+// The KOT page's banner, worked out again from the saved month as of now. When it was saved
+// is shown, since a shift ended after that still counts as open
+function TimeLeft({
+  month,
+  now,
+}: {
+  readonly month: DashboardData | null;
+  readonly now: Date;
+}): ReactElement {
+  if (month === null) {
+    return (
+      <p className="text-xs text-gray-500">
+        KOT のタイムカードを一度開くと、時間貯金と退勤目安を表示します
+      </p>
+    );
+  }
+  const savedAt = new Date(month.generatedAt).toLocaleTimeString("ja-JP", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Tokyo",
+  });
+  return (
+    <>
+      <div className="space-y-1 text-sm">
+        {buildBannerLines(buildPopupBannerData(month, now)).map((line) => (
+          <Line key={line.map((segment) => segment.text).join("")} line={line} />
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-gray-400">{savedAt} 時点の KOT のデータ</p>
+    </>
+  );
 }
 
 // The days the last check found, in the banner's wording, so the user knows which to fix
@@ -62,6 +129,15 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
   const [last, setLast] = useState<ErrorCheckLogEntry | undefined>(undefined);
   const [errorWork, setErrorWork] = useState<readonly string[]>([]);
   const [timecardUrl, setTimecardUrl] = useState<string | null>(null);
+  const [month, setMonth] = useState<DashboardData | null>(null);
+
+  useEffect(() => {
+    const load = async (): Promise<void> => {
+      setMonth(await deps.month.read());
+    };
+    void load();
+    return deps.month.onChanged(setMonth);
+  }, [deps]);
 
   useEffect(() => {
     const load = async (): Promise<void> => {
@@ -129,6 +205,10 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
         <img src="icons/icon48.png" alt="" className="size-6" />
         <h1 className="text-base font-bold">KotDiff</h1>
       </header>
+      <section className="border-b border-gray-100 px-4 py-3">
+        <h2 className="mb-2 text-xs font-semibold text-gray-400">今月</h2>
+        <TimeLeft month={month} now={deps.now()} />
+      </section>
       <section className="px-4 py-3">
         <h2 className="mb-2 text-xs font-semibold text-gray-400">通知</h2>
         <div className="flex items-start justify-between gap-3">
