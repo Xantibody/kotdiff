@@ -53,11 +53,8 @@ import { browserTimerAdapter } from "../infrastructure/ui/BrowserTimerAdapter";
 import type { DomReadyPort } from "../infrastructure/ui/ports/DomReadyPort";
 import { browserDomAdapter } from "../infrastructure/ui/BrowserDomAdapter";
 import { injectDashboardButton } from "../infrastructure/ui/DashboardButtonRenderer";
-import { parseKotTable } from "../infrastructure/kot/KotTableParser";
-import { rawRowsToWorkDays } from "../infrastructure/kot/WorkDayMapper";
-import { scrapeLeaveBalances } from "../infrastructure/kot/LeaveBalanceScraper";
 import { scrapeStatutoryOvertime } from "../infrastructure/kot/StatutoryOvertimeScraper";
-import { toStorageData } from "./DashboardMapper";
+import { readDashboardData } from "./DashboardMapper";
 
 export interface ContentScriptServiceInstance {
   run: () => void;
@@ -146,20 +143,12 @@ function renderMissingColumns(table: HTMLTableElement, labels: readonly string[]
 function saveDashboardData(
   storage: StoragePort,
   tbody: HTMLTableSectionElement,
-  statutoryOvertime: number | null,
   thisMonth: boolean,
 ): void {
   if (!thisMonth) {
     return;
   }
-  const now = new Date();
-  const dashboardData = toStorageData(
-    rawRowsToWorkDays(parseKotTable(tbody), now),
-    scrapeLeaveBalances(document),
-    now.toISOString(),
-    statutoryOvertime,
-  );
-  storage.setDashboardData(dashboardData).catch(console.error);
+  storage.setDashboardData(readDashboardData(document, tbody, new Date())).catch(console.error);
 }
 
 // 勤務中の行に対する推定値 (差分セル・退勤目安) を組み立てる
@@ -326,7 +315,7 @@ export function createContentScriptService(
       controller.start(ipRow, ipDiffCell, ipCumulativeDiffBase);
     }
 
-    saveDashboardData(storage, tbody, statutoryOvertime, thisMonth);
+    saveDashboardData(storage, tbody, thisMonth);
 
     // The button saves the page too, so on another month it only opens the dashboard
     injectDashboardButton(table, storage, messaging, thisMonth);
