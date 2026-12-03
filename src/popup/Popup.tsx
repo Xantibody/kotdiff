@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import { CalendarClock, LayoutDashboard, SquareTerminal } from "lucide-react";
-import { buildBannerLines } from "../application/BannerInfo";
-import type { BannerLine } from "../application/BannerInfo";
+import type { BannerData } from "../application/BannerInfo";
 import { buildPopupBannerData } from "../application/PopupInfo";
 import type { ErrorCheckSwitchMessage, KotdiffMessage } from "../application/types";
 import { KOT_ORIGINS } from "../infrastructure/chrome/constants";
@@ -14,6 +13,7 @@ import type { ErrorCheckStoragePort } from "../infrastructure/chrome/ports/Error
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
 import type { PermissionsPort } from "../infrastructure/chrome/ports/PermissionsPort";
 import type { TabsPort } from "../infrastructure/chrome/ports/TabsPort";
+import { formatDiff, formatHM, isDiffNegative } from "../domain/value-objects/WorkDuration";
 import type { DashboardData } from "../types";
 import { Switch } from "./Switch";
 
@@ -51,33 +51,25 @@ function LastEntry({ entry }: { readonly entry: ErrorCheckLogEntry }): ReactElem
   return <p className="mt-1 text-xs text-gray-500">最終確認 {time}</p>;
 }
 
-const SEGMENT_COLOR: Readonly<Record<string, string>> = {
-  red: "text-red-600",
-  green: "text-green-600",
-  orange: "text-orange-600",
-};
-
-function Line({ line }: { readonly line: BannerLine }): ReactElement {
-  return (
-    <p>
-      {line.map((segment) => (
-        <span
-          key={segment.text}
-          className={[
-            segment.bold === true ? "font-semibold" : "",
-            segment.color === undefined ? "" : (SEGMENT_COLOR[segment.color] ?? ""),
-          ].join(" ")}
-        >
-          {segment.text}
-        </span>
-      ))}
-    </p>
-  );
+// Whether the savings reach ±0 if the user leaves at the target, or how much leaving now adds
+function ClockOut({
+  target,
+}: {
+  readonly target: NonNullable<BannerData["clockOutTarget"]>;
+}): ReactElement {
+  if (target.remainingHours > 0) {
+    return (
+      <p className="text-sm">
+        あと {formatHM(target.remainingHours)} で貯金±0（退勤目安 {target.targetLabel}）
+      </p>
+    );
+  }
+  return <p className="text-sm">今退勤すると貯金 {formatDiff(-target.remainingHours)}</p>;
 }
 
-// The KOT page's banner, worked out again from the saved month as of now. When it was saved
-// is shown, since a shift ended after that still counts as open
-function TimeLeft({
+// The time saved, worked out again from the saved month as of now, and while a shift is open
+// when to leave. When it was saved is shown, since a shift ended after that still counts as open
+function TimeSaved({
   month,
   now,
 }: {
@@ -91,6 +83,7 @@ function TimeLeft({
       </p>
     );
   }
+  const { cumulativeDiff, clockOutTarget } = buildPopupBannerData(month, now);
   const savedAt = new Date(month.generatedAt).toLocaleTimeString("ja-JP", {
     hour: "2-digit",
     minute: "2-digit",
@@ -98,11 +91,14 @@ function TimeLeft({
   });
   return (
     <>
-      <div className="space-y-1 text-sm">
-        {buildBannerLines(buildPopupBannerData(month, now)).map((line) => (
-          <Line key={line.map((segment) => segment.text).join("")} line={line} />
-        ))}
-      </div>
+      <p
+        className={`text-3xl font-bold ${isDiffNegative(cumulativeDiff) ? "text-red-600" : "text-green-600"}`}
+      >
+        {formatDiff(cumulativeDiff)}
+      </p>
+      {clockOutTarget !== null && clockOutTarget !== undefined && (
+        <ClockOut target={clockOutTarget} />
+      )}
       <p className="mt-2 text-xs text-gray-400">{savedAt} 時点の KOT のデータ</p>
     </>
   );
@@ -206,8 +202,8 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
         <h1 className="text-base font-bold">KotDiff</h1>
       </header>
       <section className="border-b border-gray-100 px-4 py-3">
-        <h2 className="mb-2 text-xs font-semibold text-gray-400">今月</h2>
-        <TimeLeft month={month} now={deps.now()} />
+        <h2 className="mb-1 text-xs font-semibold text-gray-400">時間貯金</h2>
+        <TimeSaved month={month} now={deps.now()} />
       </section>
       <section className="px-4 py-3">
         <h2 className="mb-2 text-xs font-semibold text-gray-400">通知</h2>

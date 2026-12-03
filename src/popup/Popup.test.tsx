@@ -106,8 +106,31 @@ describe("Popup", () => {
     render(<Popup deps={fakes({ month: MONTH })} />);
     await expect(screen.findByText("+1:00")).resolves.toBeDefined();
     // 9:00 to 15:00 less the break is 5h; with +1h saved, 2h are left
-    expect(screen.getByText("退勤目安 17:00")).toBeDefined();
+    expect(screen.getByText("あと 2:00 で貯金±0（退勤目安 17:00）")).toBeDefined();
     expect(screen.getByText("14:30 時点の KOT のデータ")).toBeDefined();
+  });
+
+  test("keeps to the time saved: no days left, hours required or overtime", async () => {
+    expect.hasAssertions();
+    render(<Popup deps={fakes({ month: MONTH })} />);
+    await screen.findByText("+1:00");
+    expect(screen.queryByText(/必要時間|残業/u)).toBeNull();
+  });
+
+  test("says how much is saved by leaving now once today's hours are done", async () => {
+    expect.hasAssertions();
+    const early = { ...MONTH, rows: [workday("07/02（木）", { startTime: "5:00" })] };
+    render(<Popup deps={fakes({ month: early })} />);
+    // 5:00 to 15:00 is 10h, 2h over the day's 8h
+    await expect(screen.findByText("今退勤すると貯金 +2:00")).resolves.toBeDefined();
+  });
+
+  test("shows no clock-out target when no shift is open", async () => {
+    expect.hasAssertions();
+    const done = { ...MONTH, rows: MONTH.rows.slice(0, 1) };
+    render(<Popup deps={fakes({ month: done })} />);
+    await screen.findByText("+1:00");
+    expect(screen.queryByText(/退勤/u)).toBeNull();
   });
 
   test("asks to open the timecard once before any month was saved", async () => {
@@ -128,7 +151,7 @@ describe("Popup", () => {
     act(() => {
       defined(vi.mocked(deps.month.onChanged).mock.calls[0]?.[0])(MONTH);
     });
-    expect(screen.getByText("退勤目安 17:00")).toBeDefined();
+    expect(screen.getByText("あと 2:00 で貯金±0（退勤目安 17:00）")).toBeDefined();
   });
 
   test("shows the saved state of the 15-minute check", async () => {
