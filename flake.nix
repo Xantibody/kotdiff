@@ -14,8 +14,8 @@
     }:
     let
       # NOTE: url and hash are auto-updated by .github/workflows/update-flake-amo.yml
-      amoUrl = "https://addons.mozilla.org/firefox/downloads/file/4912247/kotdiff-1.9.0.xpi";
-      amoHash = "sha256-cqKQWgEtShU2E/IG7TULxvo+XhfBuGqOBtrEKOiH4J4=";
+      amoUrl = "https://addons.mozilla.org/firefox/downloads/file/5347996/kotdiff-1.11.0.xpi";
+      amoHash = "sha256-7Y14W8UlYkgkcFZirfT2gPRU2zK4cQUGxseqOGB1/jE=";
     in
     flake-utils.lib.eachDefaultSystem (
       system:
