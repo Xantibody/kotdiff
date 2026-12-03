@@ -1,8 +1,9 @@
 import type { StoragePort } from "../infrastructure/chrome/ports/StoragePort";
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
 import { accumulateRows } from "../domain/aggregates/WorkMonth";
-import type { AccumulateResult, RowInput } from "../domain/aggregates/WorkMonth";
+import type { RowInput } from "../domain/aggregates/WorkMonth";
 import {
+  buildBannerData,
   buildBannerLines,
   buildErrorWorkNotice,
   buildMissingColumnsLine,
@@ -53,11 +54,8 @@ import { browserTimerAdapter } from "../infrastructure/ui/BrowserTimerAdapter";
 import type { DomReadyPort } from "../infrastructure/ui/ports/DomReadyPort";
 import { browserDomAdapter } from "../infrastructure/ui/BrowserDomAdapter";
 import { injectDashboardButton } from "../infrastructure/ui/DashboardButtonRenderer";
-import { parseKotTable } from "../infrastructure/kot/KotTableParser";
-import { rawRowsToWorkDays } from "../infrastructure/kot/WorkDayMapper";
-import { scrapeLeaveBalances } from "../infrastructure/kot/LeaveBalanceScraper";
 import { scrapeStatutoryOvertime } from "../infrastructure/kot/StatutoryOvertimeScraper";
-import { toStorageData } from "./DashboardMapper";
+import { readDashboardData } from "./DashboardMapper";
 
 export interface ContentScriptServiceInstance {
   run: () => void;
@@ -67,26 +65,6 @@ interface InProgressCellResult {
   readonly td: HTMLTableCellElement;
   readonly inProgress: NonNullable<RowInput["inProgress"]>;
   readonly clockOutTarget: NonNullable<BannerData["clockOutTarget"]>;
-}
-
-// 月次集計からバナー表示用の値を組み立てる
-function buildBannerData(
-  acc: AccumulateResult,
-  statutoryOvertime: number | null,
-  clockOutTarget: Exclude<BannerData["clockOutTarget"], undefined>,
-): BannerData {
-  const { remainingRequired } = acc;
-  const avgPerDay = acc.remainingDays > 0 ? remainingRequired / acc.remainingDays : 0;
-  return {
-    remainingDays: acc.remainingDays,
-    remainingRequired,
-    avgPerDay,
-    cumulativeDiff: acc.cumulativeDiff,
-    // フレックスでは日次の 実績−所定 は残業ではないため、月次集計の
-    // 基準外労働時間があれば残業警告もそちらを使う (issue #44)
-    currentOvertime: statutoryOvertime ?? acc.overtimeDiff,
-    clockOutTarget,
-  };
 }
 
 function renderErrorWork(banner: HTMLElement, errorWork: readonly ErrorWorkDay[]): void {
@@ -146,20 +124,12 @@ function renderMissingColumns(table: HTMLTableElement, labels: readonly string[]
 function saveDashboardData(
   storage: StoragePort,
   tbody: HTMLTableSectionElement,
-  statutoryOvertime: number | null,
   thisMonth: boolean,
 ): void {
   if (!thisMonth) {
     return;
   }
-  const now = new Date();
-  const dashboardData = toStorageData(
-    rawRowsToWorkDays(parseKotTable(tbody), now),
-    scrapeLeaveBalances(document),
-    now.toISOString(),
-    statutoryOvertime,
-  );
-  storage.setDashboardData(dashboardData).catch(console.error);
+  storage.setDashboardData(readDashboardData(document, tbody, new Date())).catch(console.error);
 }
 
 // 勤務中の行に対する推定値 (差分セル・退勤目安) を組み立てる
@@ -326,7 +296,7 @@ export function createContentScriptService(
       controller.start(ipRow, ipDiffCell, ipCumulativeDiffBase);
     }
 
-    saveDashboardData(storage, tbody, statutoryOvertime, thisMonth);
+    saveDashboardData(storage, tbody, thisMonth);
 
     // The button saves the page too, so on another month it only opens the dashboard
     injectDashboardButton(table, storage, messaging, thisMonth);

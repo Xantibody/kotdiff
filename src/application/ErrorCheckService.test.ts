@@ -47,6 +47,11 @@ function fakes(options: FakeOptions = {}): ErrorCheckDeps {
         .mockResolvedValue(undefined),
       setErrorWork: vi.fn<ErrorCheckDeps["storage"]["setErrorWork"]>().mockResolvedValue(undefined),
     },
+    dashboard: {
+      setDashboardData: vi
+        .fn<ErrorCheckDeps["dashboard"]["setDashboardData"]>()
+        .mockResolvedValue(undefined),
+    },
     alarms: {
       ensure: vi.fn<ErrorCheckDeps["alarms"]["ensure"]>().mockResolvedValue(undefined),
       clear: vi.fn<ErrorCheckDeps["alarms"]["clear"]>().mockResolvedValue(undefined),
@@ -138,6 +143,28 @@ describe("ErrorCheckService", () => {
     expect(deps.action.setBadge).toHaveBeenCalledWith(expect.objectContaining({ text: "2" }));
     // The popup lists them
     expect(deps.storage.setErrorWork).toHaveBeenCalledWith([DAY1, DAY2]);
+  });
+
+  test("saves the month a check read for the dashboard and the popup", async () => {
+    expect.hasAssertions();
+    const dashboard = { rows: [], leaveBalances: [], generatedAt: NOW.toISOString() };
+    const deps = fakes({
+      settings: { timecardUrl: TIMECARD_URL },
+      check: { kind: "checked", errorWork: [], dashboard },
+    });
+    createErrorCheckService(deps).init();
+    fireAlarm(deps);
+    await settle();
+    expect(deps.dashboard.setDashboardData).toHaveBeenCalledWith(dashboard);
+  });
+
+  test("a check of another month's page leaves the dashboard as it was", async () => {
+    expect.hasAssertions();
+    const deps = fakes({ settings: { timecardUrl: TIMECARD_URL } });
+    createErrorCheckService(deps).init();
+    fireAlarm(deps);
+    await settle();
+    expect(deps.dashboard.setDashboardData).not.toHaveBeenCalled();
   });
 
   test("shows the logged-out badge before any KOT page was opened", async () => {

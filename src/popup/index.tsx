@@ -6,6 +6,10 @@ import { chromeErrorCheckStorageAdapter } from "../infrastructure/chrome/adapter
 import { chromeTabsAdapter } from "../infrastructure/chrome/adapters/ChromeTabsAdapter";
 import { chromeMessagingAdapter } from "../infrastructure/chrome/adapters/ChromeMessagingAdapter";
 import { chromePermissionsAdapter } from "../infrastructure/chrome/adapters/ChromePermissionsAdapter";
+import {
+  chromeStorageAdapter,
+  onDashboardDataChanged,
+} from "../infrastructure/chrome/adapters/ChromeStorageAdapter";
 import { Popup } from "./Popup";
 
 const root = document.querySelector("#root");
@@ -18,6 +22,14 @@ if (root) {
         permissions: chromePermissionsAdapter,
         messaging: chromeMessagingAdapter,
         tabs: chromeTabsAdapter,
+        month: {
+          read: async () => {
+            const data = await chromeStorageAdapter.getDashboardData();
+            return data;
+          },
+          onChanged: onDashboardDataChanged,
+        },
+        now: () => new Date(),
         close: () => {
           window.close();
         },

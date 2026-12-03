@@ -12,6 +12,17 @@ describe("isTimecardCheck", () => {
     expect(isTimecardCheck({ kind: "checked", errorWork: [1] })).toBe(false);
   });
 
+  test("accepts a checked result with the month for the dashboard", () => {
+    const dashboard = { rows: [], leaveBalances: [], generatedAt: "2026-07-07T05:00:00.000Z" };
+    expect(isTimecardCheck({ kind: "checked", errorWork: [], dashboard })).toBe(true);
+  });
+
+  test("rejects a checked result whose dashboard is not the month's data", () => {
+    expect(isTimecardCheck({ kind: "checked", errorWork: [], dashboard: { rows: [] } })).toBe(
+      false,
+    );
+  });
+
   test("accepts a logged-out result", () => {
     expect(isTimecardCheck({ kind: "loggedOut" })).toBe(true);
   });

@@ -51,6 +51,22 @@ describe("checkTimecardPage", () => {
     });
   });
 
+  test("reads this month's timecard into the dashboard data too", () => {
+    const page = timecard([
+      { date: "07/06（月）", start: "09:00", end: "18:00", error: false },
+      { date: "07/07（火）", start: "09:00", end: "", error: false },
+    ]);
+    expect(
+      checkTimecardPage({ html: page.documentElement.outerHTML, url: KOT_URL }, NOW),
+    ).toMatchObject({
+      kind: "checked",
+      dashboard: {
+        rows: [{ date: "07/06（月）" }, { date: "07/07（火）" }],
+        generatedAt: NOW.toISOString(),
+      },
+    });
+  });
+
   test("reports the login page as logged out, with its title and masked URL", () => {
     expect(
       checkTimecardPage(

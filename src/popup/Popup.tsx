@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import { CalendarClock, LayoutDashboard, SquareTerminal } from "lucide-react";
+import type { BannerData } from "../application/BannerInfo";
+import { buildPopupBannerData } from "../application/PopupInfo";
 import type { ErrorCheckSwitchMessage, KotdiffMessage } from "../application/types";
 import { KOT_ORIGINS } from "../infrastructure/chrome/constants";
 import type {
@@ -11,6 +13,8 @@ import type { ErrorCheckStoragePort } from "../infrastructure/chrome/ports/Error
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
 import type { PermissionsPort } from "../infrastructure/chrome/ports/PermissionsPort";
 import type { TabsPort } from "../infrastructure/chrome/ports/TabsPort";
+import { formatDiff, formatHM, isDiffNegative } from "../domain/value-objects/WorkDuration";
+import type { DashboardData } from "../types";
 import { Switch } from "./Switch";
 
 export interface PopupDeps {
@@ -19,6 +23,12 @@ export interface PopupDeps {
   readonly permissions: Pick<PermissionsPort, "requestOrigins">;
   readonly messaging: Pick<MessagingPort, "sendMessage" | "getExtensionUrl">;
   readonly tabs: Pick<TabsPort, "openTab">;
+  // The month the KOT page or the 15-minute check saved last
+  readonly month: {
+    readonly read: () => Promise<DashboardData | null>;
+    readonly onChanged: (handler: (data: DashboardData) => void) => () => void;
+  };
+  readonly now: () => Date;
   readonly close: () => void;
 }
 
@@ -39,6 +49,59 @@ function LastEntry({ entry }: { readonly entry: ErrorCheckLogEntry }): ReactElem
     );
   }
   return <p className="mt-1 text-xs text-gray-500">最終確認 {time}</p>;
+}
+
+// Whether the savings reach ±0 if the user leaves at the target, or how much leaving now adds
+function ClockOut({
+  target,
+}: {
+  readonly target: NonNullable<BannerData["clockOutTarget"]>;
+}): ReactElement {
+  if (target.remainingHours > 0) {
+    return (
+      <p className="text-sm">
+        あと {formatHM(target.remainingHours)} で貯金±0（退勤目安 {target.targetLabel}）
+      </p>
+    );
+  }
+  return <p className="text-sm">今退勤すると貯金 {formatDiff(-target.remainingHours)}</p>;
+}
+
+// The time saved, worked out again from the saved month as of now, and while a shift is open
+// when to leave. When it was saved is shown, since a shift ended after that still counts as open
+function TimeSaved({
+  month,
+  now,
+}: {
+  readonly month: DashboardData | null;
+  readonly now: Date;
+}): ReactElement {
+  if (month === null) {
+    return (
+      <p className="text-xs text-gray-500">
+        KOT のタイムカードを一度開くと、時間貯金と退勤目安を表示します
+      </p>
+    );
+  }
+  const { cumulativeDiff, clockOutTarget } = buildPopupBannerData(month, now);
+  const savedAt = new Date(month.generatedAt).toLocaleTimeString("ja-JP", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Tokyo",
+  });
+  return (
+    <>
+      <p
+        className={`text-3xl font-bold ${isDiffNegative(cumulativeDiff) ? "text-red-600" : "text-green-600"}`}
+      >
+        {formatDiff(cumulativeDiff)}
+      </p>
+      {clockOutTarget !== null && clockOutTarget !== undefined && (
+        <ClockOut target={clockOutTarget} />
+      )}
+      <p className="mt-2 text-xs text-gray-400">{savedAt} 時点の KOT のデータ</p>
+    </>
+  );
 }
 
 // The days the last check found, in the banner's wording, so the user knows which to fix
@@ -62,6 +125,15 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
   const [last, setLast] = useState<ErrorCheckLogEntry | undefined>(undefined);
   const [errorWork, setErrorWork] = useState<readonly string[]>([]);
   const [timecardUrl, setTimecardUrl] = useState<string | null>(null);
+  const [month, setMonth] = useState<DashboardData | null>(null);
+
+  useEffect(() => {
+    const load = async (): Promise<void> => {
+      setMonth(await deps.month.read());
+    };
+    void load();
+    return deps.month.onChanged(setMonth);
+  }, [deps]);
 
   useEffect(() => {
     const load = async (): Promise<void> => {
@@ -129,6 +201,10 @@ export function Popup({ deps }: { readonly deps: PopupDeps }): ReactElement {
         <img src="icons/icon48.png" alt="" className="size-6" />
         <h1 className="text-base font-bold">KotDiff</h1>
       </header>
+      <section className="border-b border-gray-100 px-4 py-3">
+        <h2 className="mb-1 text-xs font-semibold text-gray-400">時間貯金</h2>
+        <TimeSaved month={month} now={deps.now()} />
+      </section>
       <section className="px-4 py-3">
         <h2 className="mb-2 text-xs font-semibold text-gray-400">通知</h2>
         <div className="flex items-start justify-between gap-3">

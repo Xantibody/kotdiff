@@ -1,4 +1,6 @@
 import { describeErrorWorkDay } from "./BannerInfo";
+import { readDashboardData } from "./DashboardMapper";
+import { isThisMonthTimecard } from "./TimecardTable";
 import type { ErrorWorkDay } from "./BannerInfo";
 import { detectTimeRecordErrors } from "../domain/services/TimeRecordErrorDetector";
 import type { InProgressRowData } from "../domain/value-objects/InProgressWork";
@@ -64,9 +66,14 @@ export function readTimecardErrors(page: Document, now: Date): ErrorWorkDay[] | 
 // lacks, so Chrome runs this in the offscreen document
 export function checkTimecardPage({ html, url }: KotPage, now: Date): TimecardCheck {
   const page = new DOMParser().parseFromString(html, "text/html");
+  const tbody = page.querySelector<HTMLTableSectionElement>(`${TIMECARD_TABLE_SELECTOR} > tbody`);
   const errors = readTimecardErrors(page, now);
-  if (errors === null) {
+  if (tbody === null || errors === null) {
     return { kind: "loggedOut", page: { title: page.title, url: maskTimecardUrl(url) } };
   }
-  return { kind: "checked", errorWork: errors.map((day) => describeErrorWorkDay(day)) };
+  const errorWork = errors.map((day) => describeErrorWorkDay(day));
+  // The dashboard keeps one month, so another month's page does not replace it
+  return isThisMonthTimecard(tbody.querySelectorAll("tr"), now)
+    ? { kind: "checked", errorWork, dashboard: readDashboardData(page, tbody, now) }
+    : { kind: "checked", errorWork };
 }

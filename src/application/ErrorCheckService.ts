@@ -3,6 +3,7 @@ import type { AlarmsPort } from "../infrastructure/chrome/ports/AlarmsPort";
 import type { ErrorCheckLogPort } from "../infrastructure/chrome/ports/ErrorCheckLogPort";
 import type { ErrorCheckStoragePort } from "../infrastructure/chrome/ports/ErrorCheckStoragePort";
 import type { MessagingPort } from "../infrastructure/chrome/ports/MessagingPort";
+import type { StoragePort } from "../infrastructure/chrome/ports/StoragePort";
 import type { TimecardCheckPort } from "../infrastructure/chrome/ports/TimecardCheckPort";
 import type { CheckedPage, TimecardCheck } from "../domain/value-objects/TimecardCheck";
 import { ERROR_CHECK_ALARM } from "../infrastructure/chrome/constants";
@@ -18,6 +19,7 @@ const CHECK_INTERVAL_MINUTES = 15;
 
 export interface ErrorCheckDeps {
   readonly storage: ErrorCheckStoragePort;
+  readonly dashboard: Pick<StoragePort, "setDashboardData">;
   readonly alarms: Pick<AlarmsPort, "ensure" | "clear" | "onAlarm">;
   readonly action: Pick<ActionPort, "setBadge">;
   readonly messaging: Pick<MessagingPort, "onMessage">;
@@ -68,11 +70,15 @@ export function createErrorCheckService(deps: ErrorCheckDeps): ErrorCheckService
     await deps.log.append({ at: deps.now().toISOString(), level, source, message });
   }
 
-  // The badge shows the count; the popup lists the days
+  // The badge shows the count; the popup lists the days and, from the month, the time left
   async function show(check: TimecardCheck): Promise<void> {
     await action.setBadge(errorBadge(check));
-    if (check.kind === "checked") {
-      await storage.setErrorWork(check.errorWork);
+    if (check.kind !== "checked") {
+      return;
+    }
+    await storage.setErrorWork(check.errorWork);
+    if (check.dashboard !== undefined) {
+      await deps.dashboard.setDashboardData(check.dashboard);
     }
   }
 

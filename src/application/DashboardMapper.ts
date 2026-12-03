@@ -1,7 +1,10 @@
 import type { WorkDay } from "../domain/entities/WorkDay";
 import type { LeaveBalance } from "../domain/value-objects/LeaveBalance";
 import type { DashboardData } from "../types";
-import { workDayToDashboardRow } from "../infrastructure/kot/WorkDayMapper";
+import { parseKotTable } from "../infrastructure/kot/KotTableParser";
+import { scrapeLeaveBalances } from "../infrastructure/kot/LeaveBalanceScraper";
+import { scrapeStatutoryOvertime } from "../infrastructure/kot/StatutoryOvertimeScraper";
+import { rawRowsToWorkDays, workDayToDashboardRow } from "../infrastructure/kot/WorkDayMapper";
 
 export function toStorageData(
   days: readonly WorkDay[],
@@ -15,4 +18,19 @@ export function toStorageData(
     generatedAt,
     statutoryOvertime,
   };
+}
+
+// The month on a timecard page, as the dashboard keeps it: the table body, and the leave and
+// overtime summaries elsewhere on the page
+export function readDashboardData(
+  page: Document,
+  tbody: HTMLTableSectionElement,
+  now: Date,
+): DashboardData {
+  return toStorageData(
+    rawRowsToWorkDays(parseKotTable(tbody), now),
+    scrapeLeaveBalances(page),
+    now.toISOString(),
+    scrapeStatutoryOvertime(page),
+  );
 }

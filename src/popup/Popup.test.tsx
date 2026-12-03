@@ -1,9 +1,11 @@
 import { describe, test, expect, vi } from "vite-plus/test";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { defined } from "../test-utils";
 import { Popup } from "./Popup";
 import type { PopupDeps } from "./Popup";
 import type { ErrorCheckLogEntry } from "../infrastructure/chrome/ports/ErrorCheckLogPort";
+import type { DashboardData, DashboardRow } from "../types";
 
 vi.setConfig({ testTimeout: 5000 });
 
@@ -13,7 +15,42 @@ interface FakeOptions {
   readonly entries?: readonly ErrorCheckLogEntry[];
   readonly errorWork?: readonly string[];
   readonly timecardUrl?: string;
+  readonly month?: DashboardData;
 }
+
+// 2026-07-02 15:00 JST
+const NOW = new Date("2026-07-02T06:00:00.000Z");
+
+function workday(date: string, overrides: Partial<DashboardRow> = {}): DashboardRow {
+  return {
+    date,
+    dayType: "平日",
+    isWeekend: false,
+    actual: null,
+    fixedWork: null,
+    overtime: null,
+    breakTime: null,
+    startTime: null,
+    endTime: null,
+    breakStarts: [],
+    breakEnds: [],
+    schedule: null,
+    working: true,
+    nightOvertime: null,
+    ...overrides,
+  };
+}
+
+// Saved at 14:30 JST: a 9h day yesterday, and today's shift open since 9:00 with a 1h break
+const MONTH: DashboardData = {
+  rows: [
+    workday("07/01（水）", { actual: 9, startTime: "9:00", endTime: "19:00" }),
+    workday("07/02（木）", { startTime: "9:00", breakStarts: ["12:00"], breakEnds: ["13:00"] }),
+    workday("07/03（金）"),
+  ],
+  leaveBalances: [],
+  generatedAt: "2026-07-02T05:30:00.000Z",
+};
 
 function fakes(options: FakeOptions = {}): PopupDeps {
   return {
@@ -40,6 +77,11 @@ function fakes(options: FakeOptions = {}): PopupDeps {
         .mockImplementation((path) => `chrome-extension://id/${path}`),
     },
     tabs: { openTab: vi.fn<PopupDeps["tabs"]["openTab"]>().mockResolvedValue(undefined) },
+    month: {
+      read: vi.fn<PopupDeps["month"]["read"]>().mockResolvedValue(options.month ?? null),
+      onChanged: vi.fn<PopupDeps["month"]["onChanged"]>().mockReturnValue(() => {}),
+    },
+    now: () => NOW,
     close: vi.fn<PopupDeps["close"]>(),
   };
 }
@@ -59,6 +101,59 @@ async function switchState(): Promise<string | null> {
 }
 
 describe("Popup", () => {
+  test("shows the time saved and the clock-out target from the saved month, as of now", async () => {
+    expect.hasAssertions();
+    render(<Popup deps={fakes({ month: MONTH })} />);
+    await expect(screen.findByText("+1:00")).resolves.toBeDefined();
+    // 9:00 to 15:00 less the break is 5h; with +1h saved, 2h are left
+    expect(screen.getByText("あと 2:00 で貯金±0（退勤目安 17:00）")).toBeDefined();
+    expect(screen.getByText("14:30 時点の KOT のデータ")).toBeDefined();
+  });
+
+  test("keeps to the time saved: no days left, hours required or overtime", async () => {
+    expect.hasAssertions();
+    render(<Popup deps={fakes({ month: MONTH })} />);
+    await screen.findByText("+1:00");
+    expect(screen.queryByText(/必要時間|残業/u)).toBeNull();
+  });
+
+  test("says how much is saved by leaving now once today's hours are done", async () => {
+    expect.hasAssertions();
+    const early = { ...MONTH, rows: [workday("07/02（木）", { startTime: "5:00" })] };
+    render(<Popup deps={fakes({ month: early })} />);
+    // 5:00 to 15:00 is 10h, 2h over the day's 8h
+    await expect(screen.findByText("今退勤すると貯金 +2:00")).resolves.toBeDefined();
+  });
+
+  test("shows no clock-out target when no shift is open", async () => {
+    expect.hasAssertions();
+    const done = { ...MONTH, rows: MONTH.rows.slice(0, 1) };
+    render(<Popup deps={fakes({ month: done })} />);
+    await screen.findByText("+1:00");
+    expect(screen.queryByText(/退勤/u)).toBeNull();
+  });
+
+  test("asks to open the timecard once before any month was saved", async () => {
+    expect.hasAssertions();
+    render(<Popup deps={fakes()} />);
+    await expect(
+      screen.findByText("KOT のタイムカードを一度開くと、時間貯金と退勤目安を表示します"),
+    ).resolves.toBeDefined();
+  });
+
+  test("shows the month a check saves while the popup is open", async () => {
+    expect.hasAssertions();
+    const deps = fakes();
+    render(<Popup deps={deps} />);
+    await waitFor(() => {
+      expect(deps.month.onChanged).toHaveBeenCalledWith(expect.any(Function));
+    });
+    act(() => {
+      defined(vi.mocked(deps.month.onChanged).mock.calls[0]?.[0])(MONTH);
+    });
+    expect(screen.getByText("あと 2:00 で貯金±0（退勤目安 17:00）")).toBeDefined();
+  });
+
   test("shows the saved state of the 15-minute check", async () => {
     expect.hasAssertions();
     render(<Popup deps={fakes({ enabled: true })} />);

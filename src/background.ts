@@ -29,6 +29,7 @@ const timecard: TimecardCheckPort =
 
 const errorCheck = createErrorCheckService({
   storage: chromeErrorCheckStorageAdapter,
+  dashboard: chromeStorageAdapter,
   alarms: chromeAlarmsAdapter,
   action: chromeActionAdapter,
   messaging: chromeMessagingAdapter,
