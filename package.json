@@ -1,6 +1,6 @@
 {
   "name": "kotdiff",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "private": true,
   "scripts": {
     "build:assets:chrome": "cp manifest.chrome.json dist/manifest.json && cp -r icons dist/ && cp src/dashboard/dashboard.html src/popup/popup.html src/debug/debug.html src/offscreen.html dist/",
